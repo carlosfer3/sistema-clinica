@@ -77,7 +77,9 @@ export class ReportsService {
         SELECT m.especialidad_id AS eid,
           COUNT(*)::int AS citas,
           COUNT(*) FILTER (WHERE c.estado::text = 'atendida')::int AS atendidas,
-          COUNT(*) FILTER (WHERE c.estado::text = 'no_asistio')::int AS no_asistio,
+          -- Misma regla que el portal: cita vencida sin llegada cuenta como inasistencia aunque nadie la haya marcado.
+          COUNT(*) FILTER (WHERE c.estado::text = 'no_asistio'
+            OR (c.estado::text IN ('programada', 'confirmada', 'reprogramada') AND c.llegada_en IS NULL AND c.fecha_hora_inicio < now()))::int AS no_asistio,
           SUM(EXTRACT(EPOCH FROM (c.fecha_hora_fin - c.fecha_hora_inicio)) / 60)::float8 AS booked,
           COALESCE(SUM(EXTRACT(EPOCH FROM (k.fecha_hora - c.llegada_en)) / 60)
             FILTER (WHERE c.estado::text = 'atendida' AND c.llegada_en IS NOT NULL AND k.id IS NOT NULL), 0)::float8 AS wsum,

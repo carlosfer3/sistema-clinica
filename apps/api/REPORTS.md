@@ -9,7 +9,7 @@ Solo rol `gerencia`. Módulo de solo lectura `src/reports/`; cada consulta queda
 ## Fórmulas (por especialidad; el total suma numeradores y denominadores)
 
 - `citas`: citas con inicio en el rango y estado distinto de `cancelada`.
-- `atendidas` / `noAsistio`: citas con estado `atendida` / `no_asistio`.
+- `atendidas`: citas con estado `atendida`. `noAsistio`: estado `no_asistio` o cita vencida (programada, confirmada o reprogramada) sin llegada registrada; es la misma regla que aplica el portal.
 - `inasistenciaPct = noAsistio / (atendidas + noAsistio) * 100`; `null` si el denominador es 0.
 - `ocupacionPct = minutos reservados / minutos de capacidad * 100`.
   - Minutos reservados: suma de `fechaHoraFin - fechaHoraInicio` de las citas no canceladas.
@@ -23,6 +23,4 @@ Porcentajes y minutos se redondean a 1 decimal.
 ## Alcance y límites
 
 - La capacidad no descuenta feriados ni ausencias: el sistema no los modela.
-- `no_asistio` se asigna hoy al consultar el portal del paciente (citas vencidas sin llegada);
-  no existe un proceso automático ni una acción de admisión. Mientras no se consulte el portal,
-  esas citas siguen como programadas y no cuentan como inasistencia.
+- El estado `no_asistio` solo se persiste cuando el paciente abre su portal; por eso el reporte deriva la inasistencia de las citas vencidas sin llegada y no depende de esa actualización.

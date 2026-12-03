@@ -58,7 +58,7 @@ describe('Management indicators (isolated PostgreSQL schema)', () => {
     d: { id: number; usuarioId: number },
     patientId: number,
     start: string,
-    estado: 'atendida' | 'no_asistio' | 'cancelada',
+    estado: 'atendida' | 'no_asistio' | 'cancelada' | 'programada',
     arrival?: string,
     consult?: string,
   ) {
@@ -121,7 +121,7 @@ describe('Management indicators (isolated PostgreSQL schema)', () => {
     specialtyA = a.especialidadId;
     await cita(a, patient.id, '08:00', 'atendida', '07:50', '08:10'); // wait 20
     await cita(a, patient.id, '08:20', 'atendida', '08:20', '08:30'); // wait 10
-    await cita(a, patient.id, '08:40', 'no_asistio');
+    await cita(a, patient.id, '08:40', 'programada'); // vencida sin llegada: cuenta como inasistencia
     await cita(a, patient.id, '09:00', 'cancelada');
     // Specialty B: capacity 120 min, one attended appointment with 5 min wait.
     const b = await doctor('B', '10:00');
