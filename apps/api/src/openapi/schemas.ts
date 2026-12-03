@@ -66,6 +66,7 @@ const historyOrder = {
   id: integer,
   items: array(object({ estudio: object(labStudy) })),
   resultado: nullable(object({ texto: text, registradoEn: instant })),
+};
 const pct = nullable({ type: 'number' });
 const indicator = {
   citas: integer,

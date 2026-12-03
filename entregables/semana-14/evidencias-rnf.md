@@ -10,10 +10,12 @@ Fecha de ejecución: 03/12/2026. Todos los datos son ficticios. Entorno: Windows
 
 | min | promedio | p95 | máx | umbral |
 |---|---|---|---|---|
-| 35,8 ms | 51,4 ms | 90,4 ms | 93,7 ms | 2000 ms |
+| 12,8 ms | 16,4 ms | 25,7 ms | 38,8 ms | 2000 ms |
 
-- **Conclusión:** cumple con amplio margen (p95 = 90,4 ms). La medición es en la misma máquina que la base (sin latencia de red) y mide la API, no el renderizado del navegador.
-- **Hallazgo:** el trigger de códigos de actor (`asignar_codigo_actor`, formato `P001`–`P999`) limita el sistema a 999 pacientes. Para cargar 8 000 la prueba desactiva ese trigger solo en el esquema temporal. Cumplir el volumen de 8 000 pacientes en producción requiere ampliar el formato del código (pendiente, fuera del alcance de esta evidencia).
+Medición repetida el 03/12/2026 sobre la rama integrada, con los códigos generados por el trigger real. La primera corrida, con el trigger desactivado, dio p95 = 90,4 ms.
+
+- **Conclusión:** cumple con amplio margen (p95 = 25,7 ms). La medición es en la misma máquina que la base (sin latencia de red) y mide la API, no el renderizado del navegador.
+- **Hallazgo corregido:** el trigger de códigos de actor (formato `P001`–`P999`) limitaba el sistema a 999 pacientes. La migración `20261203000050_wider_actor_codes` conserva los códigos existentes y, cuando se agotan, emite códigos de 6 dígitos (por ejemplo `P004821`). Lo cubre `test/actor-codes.db-spec.ts` con 1 005 pacientes, y la prueba de rendimiento carga los 8 000 con el trigger activo.
 
 ## RNF02 — Seguridad
 

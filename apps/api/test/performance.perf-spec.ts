@@ -67,15 +67,11 @@ describe('RNF01 performance: GET /api/patients/:id/history', () => {
         especialidad: { create: { nombre: 'General ficticia' } },
       },
     });
-    // El trigger de codigos de actor admite solo 999 pacientes (P001-P999): se desactiva
-    // en este esquema temporal para cargar 8 000 con un codigo hexadecimal.
-    await db.$executeRawUnsafe(
-      'ALTER TABLE paciente DISABLE TRIGGER paciente_codigo',
-    );
+    // Los codigos de actor se generan con el trigger real (P001-P999 y luego 6 digitos).
     await db.$executeRawUnsafe(`
-      INSERT INTO paciente (codigo, nombres, apellidos, tipo_documento, numero_documento,
+      INSERT INTO paciente (nombres, apellidos, tipo_documento, numero_documento,
         fecha_nacimiento, sexo, telefono, correo, direccion)
-      SELECT lpad(to_hex(n), 4, '0'), 'Paciente' || n, 'Ficticio' || n, 'DNI', lpad(n::text, 8, '0'),
+      SELECT 'Paciente' || n, 'Ficticio' || n, 'DNI', lpad(n::text, 8, '0'),
         DATE '1950-01-01' + (n % 25000), CASE WHEN n % 2 = 0 THEN 'F' ELSE 'M' END,
         '9' || lpad((n % 100000000)::text, 8, '0'), 'p' || n || '@example.test', 'Direccion ficticia ' || n
       FROM generate_series(1, ${PATIENTS}) n`);
