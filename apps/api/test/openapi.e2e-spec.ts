@@ -31,6 +31,8 @@ describe('OpenAPI contract and Swagger UI', () => {
   const endpoints = [
     ['get', '/api'],
     ['get', '/api/health'],
+    ['get', '/api/reports/specialties'],
+    ['get', '/api/reports/indicators'],
     ['get', '/api/billing/patients'],
     ['get', '/api/billing/charges'],
     ['post', '/api/billing/charges'],

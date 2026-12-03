@@ -66,6 +66,14 @@ const historyOrder = {
   id: integer,
   items: array(object({ estudio: object(labStudy) })),
   resultado: nullable(object({ texto: text, registradoEn: instant })),
+const pct = nullable({ type: 'number' });
+const indicator = {
+  citas: integer,
+  atendidas: integer,
+  noAsistio: integer,
+  inasistenciaPct: pct,
+  ocupacionPct: pct,
+  esperaPromedioMin: pct,
 };
 const charge = {
   id: integer,
@@ -87,6 +95,14 @@ const agreement = {
   coberturaPct: integer,
 };
 export const responseSchemas: Record<string, SchemaObject> = {
+  ReportSpecialty: object({ id: integer, nombre: text }),
+  Indicators: object({
+    desde: { type: 'string', format: 'date' },
+    hasta: { type: 'string', format: 'date' },
+    zonaHoraria: text,
+    especialidades: array(object({ id: integer, nombre: text, ...indicator })),
+    total: object(indicator),
+  }),
   MedicalDirectory: object({ especialidades: array(object({ id: integer, nombre: text })), pagina: integer, limite: integer, hayMas: { type: 'boolean' }, medicos: array(object({ ...identity, especialidad: object({ id: integer, nombre: text }) })) }),
   AdmissionSummary: object({ fecha: { type: 'string', format: 'date' }, zonaHoraria: text, citasHoy: integer, llegadasRegistradas: integer, pendientesLlegada: integer, solicitudesPendientes: integer }),
   Charge: object(charge),

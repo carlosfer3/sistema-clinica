@@ -47,6 +47,7 @@ try {
       nombres: 'Enfermeria',
       apellidos: 'Ficticia',
     },
+    { username: 'demo.gerencia', rol: 'gerencia', nombres: 'Gerencia', apellidos: 'Ficticia' },
   ];
   const doctors = [
     {
@@ -155,7 +156,7 @@ try {
     { timeout: 15000 },
   );
   console.log(
-    'Demo accounts available: demo.caja, demo.admision, demo.medico, demo.medico.pediatria, demo.enfermeria, demo.laboratorio',
+    'Demo accounts available: demo.caja, demo.admision, demo.medico, demo.medico.pediatria, demo.enfermeria, demo.laboratorio, demo.gerencia',
   );
   console.log(
     'Demo agenda available: 2 specialties, 2 doctors, 2 rooms and 5 weekly blocks. No patients or appointments created.',

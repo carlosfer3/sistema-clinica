@@ -17,8 +17,8 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
     try {
       const { accessToken } = await api<{ accessToken: string }>('/auth/login', { body: { username: username.trim(), password } })
       const user = await api<Session['user']>('/auth/me', { token: accessToken })
-      if (!['admision', 'enfermeria', 'medico', 'cajero', 'laboratorio'].includes(user.rol)) {
-        setError('Esta área requiere una cuenta de admisión, enfermería, médico, caja o laboratorio.')
+      if (!['admision', 'enfermeria', 'medico', 'cajero', 'laboratorio', 'gerencia'].includes(user.rol)) {
+        setError('Esta área requiere una cuenta de admisión, enfermería, médico, caja, laboratorio o gerencia.')
         return
       }
       setPassword('')
