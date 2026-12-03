@@ -14,7 +14,8 @@ export class LaboratoryService {
   async tray(query: LabOrdersQueryDto, actorId: number, ip?: string) {
     await this.audit.record(actorId, 'READ_LAB_ORDERS', 'laboratory/orders', ip);
     const rows = await this.prisma.ordenEstudio.findMany({
-      where: { estado: query.estado },
+      // Una consulta anulada no envía trabajo pendiente al laboratorio.
+      where: { estado: query.estado, ...(query.estado === 'pendiente' ? { consulta: { estado: 'activo' } } : {}) },
       include: {
         ...labOrderDetails,
         solicitante: { select: { nombres: true, apellidos: true } },
@@ -35,9 +36,13 @@ export class LaboratoryService {
 
   async registerResult(id: number, texto: string, actorId: number, ip?: string) {
     return this.prisma.$transaction(async (tx) => {
-      const [order] = await tx.$queryRaw<{ estado: string }[]>`SELECT estado FROM orden_estudio WHERE id = ${id} FOR UPDATE`;
+      const [order] = await tx.$queryRaw<{ estado: string; consulta: string }[]>`
+        SELECT o.estado, c.estado::text AS consulta FROM orden_estudio o
+        JOIN consulta c ON c.id = o.consulta_id WHERE o.id = ${id}
+        FOR UPDATE OF o FOR SHARE OF c`;
       if (!order) throw new NotFoundException('Lab order not found');
       if (order.estado !== 'pendiente') throw new ConflictException('Lab order already completed');
+      if (order.consulta !== 'activo') throw new ConflictException('Consultation was annulled');
       await tx.resultado.create({ data: { ordenId: id, texto: texto.trim(), registradoPor: actorId } });
       const updated = await tx.ordenEstudio.update({ where: { id }, data: { estado: 'completada' }, include: labOrderDetails });
       await tx.bitacoraAuditoria.create({ data: { usuarioId: actorId, accion: 'REGISTER_LAB_RESULT', recurso: `lab-orders/${id}`, ipOrigen: ip } });

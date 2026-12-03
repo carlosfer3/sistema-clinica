@@ -113,6 +113,15 @@ describe('Laboratory orders and results (isolated PostgreSQL schema)', () => {
     await expect(db.ordenEstudio.update({ where: { id: created.body.id }, data: { estado: 'pendiente' } })).rejects.toThrow();
   });
 
+  it('drops pending orders of a consultation annulled afterwards and refuses their results', async () => {
+    const consulta = await consultation();
+    const created = await order(consulta.id).expect(201);
+    await db.consulta.update({ where: { id: consulta.id }, data: { estado: 'anulado', motivoAnulacion: 'Error ficticio', anuladoPor: doctorUserId, anuladoEn: new Date() } });
+    expect((await tray().expect(200)).body.ordenes.some((o: { id: number }) => o.id === created.body.id)).toBe(false);
+    await result(created.body.id).expect(409);
+    expect(await db.resultado.count({ where: { ordenId: created.body.id } })).toBe(0);
+  });
+
   it('accepts exactly one of two simultaneous results', async () => {
     const consulta = await consultation();
     const created = await order(consulta.id).expect(201);

@@ -70,6 +70,9 @@ export class ReportsService {
           SUM(EXTRACT(EPOCH FROM (h.hora_fin - h.hora_inicio)) / 60)::float8 AS mins
         FROM horario_medico h
         JOIN medico m ON m.id = h.medico_id
+        -- Igual que la agenda: solo médicos y consultorios activos ofrecen turnos.
+        JOIN usuario u ON u.id = m.usuario_id AND u.activo
+        JOIN consultorio co ON co.id = h.consultorio_id AND co.activo
         JOIN generate_series(${q.desde}::date, ${q.hasta}::date, interval '1 day') d
           ON EXTRACT(ISODOW FROM d) = h.dia_semana
         GROUP BY 1
@@ -79,7 +82,7 @@ export class ReportsService {
           COUNT(*) FILTER (WHERE c.estado::text = 'atendida')::int AS atendidas,
           -- Misma regla que el portal: cita vencida sin llegada cuenta como inasistencia aunque nadie la haya marcado.
           COUNT(*) FILTER (WHERE c.estado::text = 'no_asistio'
-            OR (c.estado::text IN ('programada', 'confirmada', 'reprogramada') AND c.llegada_en IS NULL AND c.fecha_hora_inicio < now()))::int AS no_asistio,
+            OR (c.estado::text IN ('programada', 'confirmada', 'reprogramada') AND c.llegada_en IS NULL AND c.fecha_hora_fin < now()))::int AS no_asistio,
           SUM(EXTRACT(EPOCH FROM (c.fecha_hora_fin - c.fecha_hora_inicio)) / 60)::float8 AS booked,
           COALESCE(SUM(EXTRACT(EPOCH FROM (k.fecha_hora - c.llegada_en)) / 60)
             FILTER (WHERE c.estado::text = 'atendida' AND c.llegada_en IS NOT NULL AND k.id IS NOT NULL), 0)::float8 AS wsum,
@@ -87,7 +90,7 @@ export class ReportsService {
         FROM cita c
         JOIN medico m ON m.id = c.medico_id
         LEFT JOIN consulta k ON k.cita_id = c.id
-        WHERE c.estado::text <> 'cancelada'
+        WHERE c.estado::text NOT IN ('cancelada', 'pendiente_confirmacion')
           AND c.fecha_hora_inicio >= ${d0} AND c.fecha_hora_inicio < ${end}
         GROUP BY 1
       )
