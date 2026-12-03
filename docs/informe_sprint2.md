@@ -1,6 +1,6 @@
 # Informe del Sprint 2 — SIGES SR (Clínica San Rafael)
 
-Periodo: 2026-11-22 al 2026-12-03 · Versión: v0.2.0 (etiqueta pendiente de crear tras fusionar)
+Periodo: 2026-11-22 al 2026-12-03 · Versión: v0.2.0
 
 ## 1. Objetivo y resultado
 
@@ -23,22 +23,22 @@ Objetivo: eliminar el papel en laboratorio, mostrar el convenio en caja, dar ind
 
 ## 4. Despliegue de demostración
 
-- Entorno: Docker Compose local (PostgreSQL 16, API NestJS, web con Nginx); sin URL pública.
-- Versión: 0.2.0, informada por `GET /api/health` desde `APP_VERSION`.
-- Prueba de humo: `node scripts/humo.mjs <url> 0.2.0` → APROBADA contra la API con PostgreSQL; RECHAZADA al esperar otra versión (0.9.9) o con la API detenida, como corresponde.
-- Plan de retorno: si la prueba de humo falla, se baja el stack y se levanta el commit anterior; la demostración no se entrega.
+- Entorno: Docker Compose (PostgreSQL 16, Redis, Mailpit, API NestJS y web con Nginx) en `http://localhost:8081`; sin URL pública. Capturas en `entregables/semana-14/evidencias/`.
+- Versión: 0.2.0 (etiqueta `v0.2.0`), informada por `GET /api/health` desde `APP_VERSION`.
+- Prueba de humo: `node scripts/humo.mjs http://localhost:8081 0.2.0` → APROBADA; esperando 0.9.9 → RECHAZADA, como corresponde.
+- Plan de retorno probado: con `APP_VERSION=0.3.0-demo` la prueba de humo rechaza el despliegue; al volver a levantar la API con 0.2.0, aprueba de nuevo.
 
 ## 5. Retrospectiva
 
 - A1 (ninguna historia de más de 5 puntos): cumplida; las 5 historias son de 5 puntos.
-- A2 (casos de prueba antes de codificar): sin evidencia en el repositorio.
-- A3 (tablero actualizado a diario): sin evidencia en el repositorio.
+- A2 (casos de prueba antes de codificar): parcial. Cada commit de funcionalidad del Sprint 2 trae sus pruebas (por ejemplo, `e25ee12` con 6 archivos de prueba y 18 de código), pero ningún commit agrega las pruebas antes que el código.
+- A3 (tablero actualizado a diario): no cumplida. El repositorio no tiene issues ni tablero, y el historial del Sprint 2 se concentra en un solo día (03/12/2026, sin commits entre el 13/11 y el 02/12).
 - A4 (revisar los PR en 24 horas): no cumplida; los PR #2 a #4 siguen sin revisión.
 - Nuevas acciones (propuestas, a confirmar por el equipo): revisar y fusionar los PR en orden en 24 horas; registrar fecha de inicio y fin de cada historia en el tablero; ejecutar las pruebas de aceptación antes de abrir cada PR.
 
 ## 6. Pendientes y siguiente paso
 
-- Fusionar #2 → #3 → #4 → #5, crear la etiqueta `v0.2.0` y publicar el release.
+- Revisar y fusionar #2 → #3 → #4 → #5 con commits de fusión (no squash), para que la etiqueta `v0.2.0` quede en el historial de `main`.
 - RNF03: medir el porcentaje real de disponibilidad. RNF04: prueba de usabilidad con 3 participantes.
 - Aprobación del Product Owner de HU12 a HU16.
 - Siguiente paso: documentación final y pre-sustentación (semana 16).
