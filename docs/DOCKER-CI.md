@@ -58,6 +58,16 @@ Notas del entorno: si el repositorio está en una carpeta sincronizada con la nu
 
 El resultado de GitHub Actions y la revisión por PR se registran en el PR de entrega.
 
+## Prueba de humo del despliegue
+
+`GET /api/health` devuelve `{"status":"ok","db":"ok","version":"0.2.0"}`. La versión sale de `APP_VERSION` (por defecto `0.2.0`; en Compose se pasa desde el `.env`). Con el stack levantado:
+
+```bash
+node scripts/humo.mjs http://localhost:8080 0.2.0
+```
+
+Comprueba que `/api/health` responde 200 con la base disponible y la versión esperada, que `/api/openapi.json` se publica y que una ruta clínica sin token responde 401. Termina con `RESULTADO: APROBADA` (código 0) o `RECHAZADA` (código 1). Si la versión no coincide o la aplicación no responde, se vuelve a la imagen anterior (ver el plan de retorno en el informe del Sprint 2).
+
 ## Disponibilidad (RNF03)
 
 `GET /api/health` es público y responde `{"status":"ok","db":"ok"}` tras ejecutar `SELECT 1`; si PostgreSQL falla responde 503. El healthcheck del contenedor `api` en `docker-compose.yml` lo utiliza.
