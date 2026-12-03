@@ -21,6 +21,7 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "test:db": "vitest run --config ./vitest.config.db.ts",
+    "test:perf": "vitest run --config ./vitest.config.perf.ts",
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "backup:create": "node scripts/db-backup.mjs create",
