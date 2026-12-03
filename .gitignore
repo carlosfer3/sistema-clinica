@@ -15,3 +15,6 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Worktrees locales de agentes
+.claude/worktrees/

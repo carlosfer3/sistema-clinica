@@ -51,7 +51,7 @@ enum EstadoConsulta {
 // -------------------------------------------------------------
 
 model Usuario {
-  codigo       String     @unique @default(dbgenerated()) @db.VarChar(4)
+  codigo       String     @unique @default(dbgenerated()) @db.VarChar(7)
   id           Int        @id @default(autoincrement())
   rol          RolUsuario
   username     String     @unique @db.VarChar(50)
@@ -85,7 +85,7 @@ model LecturaNotificacion {
 }
 
 model Paciente {
-  codigo          String   @unique @default(dbgenerated()) @db.VarChar(4)
+  codigo          String   @unique @default(dbgenerated()) @db.VarChar(7)
   id              Int      @id @default(autoincrement())
   usuarioId       Int?     @unique @map("usuario_id")
   nombres         String   @db.VarChar(100)
@@ -146,7 +146,7 @@ model Especialidad {
 }
 
 model Medico {
-  codigo         String @unique @default(dbgenerated()) @db.VarChar(4)
+  codigo         String @unique @default(dbgenerated()) @db.VarChar(7)
   id             Int    @id @default(autoincrement())
   usuarioId      Int    @unique @map("usuario_id")
   especialidadId Int    @map("especialidad_id") @db.SmallInt
