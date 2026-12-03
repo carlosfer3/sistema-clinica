@@ -18,6 +18,7 @@ import {
   CreateConsultationDto,
   DiagnosisSearchDto,
   AnnulConsultationDto,
+  CreateLabOrderDto,
 } from './consultation.dto.js';
 import { ConsultationsService } from './consultations.service.js';
 
@@ -57,6 +58,26 @@ export class ConsultationsController {
     @Ip() ip: string,
   ) {
     return this.consultations.diagnoses(query, req.user!.id, ip);
+  }
+
+  @ApiContract('Consultar catálogo de estudios', 'LabStudy', { array: true, description: 'Solo médico. Catálogo ficticio de laboratorio e imágenes.' })
+  @Get('lab-catalog')
+  @Roles('medico')
+  labCatalog(@Req() req: AuthRequest, @Ip() ip: string) {
+    return this.consultations.labCatalog(req.user!.id, ip);
+  }
+
+  @ApiContract('Solicitar estudios de laboratorio o imágenes', 'LabOrder', {
+    status: 201,
+    description: 'Solo el médico autor de una consulta activa. Solicitante y paciente se derivan de la sesión y la consulta. La orden queda pendiente en la bandeja de laboratorio.',
+    errors: { 400: 'Estudios inválidos, repetidos o inexistentes.', 404: 'Consulta no accesible.', 409: 'Consulta anulada.' },
+  })
+  @ApiBody({ type: CreateLabOrderDto })
+  @ApiParam({ name: 'id', type: Number, description: 'ID de la consulta.' })
+  @Post(':id/lab-orders')
+  @Roles('medico')
+  createLabOrder(@Param() params: ArrivalParamsDto, @Body() dto: CreateLabOrderDto, @Req() req: AuthRequest, @Ip() ip: string) {
+    return this.consultations.createLabOrder(params.id, dto, req.user!.id, ip);
   }
 
   @ApiContract('Registrar consulta y receta manual opcional', 'Consultation', {

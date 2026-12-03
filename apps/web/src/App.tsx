@@ -3,6 +3,7 @@ import { Cashier } from './Cashier'
 import { PatientPortal } from './PatientPortal'
 import { Medical } from './Medical'
 import { Nursing } from './Nursing'
+import { Laboratory } from './Laboratory'
 import { Admission } from './Admission'
 import { useCallback, useEffect, useState } from 'react'
 import { Login } from './Login'
@@ -34,7 +35,7 @@ function App() {
     api<Session['user']>('/auth/me', { token, signal: controller.signal })
       .then(user => {
         if (controller.signal.aborted) return
-        if (['admision', 'enfermeria', 'medico', 'cajero'].includes(user.rol)) setSession({ token, user })
+        if (['admision', 'enfermeria', 'medico', 'cajero', 'laboratorio'].includes(user.rol)) setSession({ token, user })
         else setSession(null)
       })
       .catch(() => { if (!controller.signal.aborted) setSession(null) })
@@ -59,12 +60,12 @@ function App() {
           <span>San Rafael S.A.C.<small>Sistema de gestión clínica</small></span>
         </a>}
         <div className="session-actions">
-          <span className="badge">{session ? session.user.rol === 'cajero' ? 'Caja' : session.user.rol === 'medico' ? 'Médico' : session.user.rol === 'enfermeria' ? 'Enfermería' : 'Admisión' : 'Personal'}</span>
+          <span className="badge">{session ? session.user.rol === 'cajero' ? 'Caja' : session.user.rol === 'medico' ? 'Médico' : session.user.rol === 'enfermeria' ? 'Enfermería' : session.user.rol === 'laboratorio' ? 'Laboratorio' : 'Admisión' : 'Personal'}</span>
           {session && <button className="secondary" disabled={booking} onClick={() => { setSession(null); setExpired(false) }}>Cerrar sesión</button>}
         </div>
       </header>
       <main>
-        {!session ? <>{expired && <p role="alert" className="notice error">Tu sesión venció o perdió acceso. Inicia sesión nuevamente.</p>}<Login onLogin={value => { setExpired(false); setSession(value) }} /></> : session.user.rol === 'cajero' ? <Cashier session={session} onExpired={onExpired} onBusyChange={setBooking} /> : session.user.rol === 'medico' ? <Medical session={session} onExpired={onExpired} onBusyChange={setBooking} onSectionChange={setMedicalSection} /> : session.user.rol === 'enfermeria' ? <Nursing session={session} onExpired={onExpired} onBusyChange={setBooking} /> : <p>Tu cuenta no tiene un módulo habilitado.</p>}
+        {!session ? <>{expired && <p role="alert" className="notice error">Tu sesión venció o perdió acceso. Inicia sesión nuevamente.</p>}<Login onLogin={value => { setExpired(false); setSession(value) }} /></> : session.user.rol === 'cajero' ? <Cashier session={session} onExpired={onExpired} onBusyChange={setBooking} /> : session.user.rol === 'medico' ? <Medical session={session} onExpired={onExpired} onBusyChange={setBooking} onSectionChange={setMedicalSection} /> : session.user.rol === 'enfermeria' ? <Nursing session={session} onExpired={onExpired} onBusyChange={setBooking} /> : session.user.rol === 'laboratorio' ? <Laboratory session={session} onExpired={onExpired} onBusyChange={setBooking} /> : <p>Tu cuenta no tiene un módulo habilitado.</p>}
       </main>
       <footer>SIGES SR · Clínica San Rafael<span>Uso exclusivo del personal autorizado</span></footer>
     </div>
