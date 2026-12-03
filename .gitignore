@@ -18,3 +18,7 @@ Thumbs.db
 
 # Worktrees locales de agentes
 .claude/worktrees/
+
+# TLS dev certs
+/certs/
+uptime.csv

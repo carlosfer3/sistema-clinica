@@ -57,3 +57,27 @@ Las claves de CI son ficticias y los trabajadores de correo están deshabilitado
 Notas del entorno: si el repositorio está en una carpeta sincronizada con la nube (OneDrive), BuildKit falla con `invalid file request` porque los archivos son *reparse points*; construir desde una copia fuera de la carpeta sincronizada. Si el puerto 8080 está ocupado, usar `WEB_PORT=8081`. `JWT_SECRET` debe existir en el `.env` de la raíz o en el entorno.
 
 El resultado de GitHub Actions y la revisión por PR se registran en el PR de entrega.
+
+## Disponibilidad (RNF03)
+
+`GET /api/health` es público y responde `{"status":"ok","db":"ok"}` tras ejecutar `SELECT 1`; si PostgreSQL falla responde 503. El healthcheck del contenedor `api` en `docker-compose.yml` lo utiliza.
+
+Monitoreo externo (no se puede configurar desde el repositorio): crear en UptimeRobot un monitor "HTTP(s)" con la URL pública `https://<dominio>/api/health`, intervalo de 5 minutos, y activar alertas por correo. El porcentaje de disponibilidad (>= 99 % en horario de atención) se toma del reporte de UptimeRobot. Evidencia local equivalente durante el horario de atención:
+
+```powershell
+powershell -File scripts/uptime-check.ps1 -Url http://localhost:8080/api/health -IntervalSeconds 60 -Csv uptime.csv
+```
+
+Agrega `timestamp,status` por cada sondeo (200 = disponible, 503/0 = caída). `uptime.csv` está ignorado por git.
+
+## HTTPS opcional con certificado autofirmado (RNF05)
+
+El flujo HTTP por defecto y CI no cambian. Para habilitar TLS en el contenedor web:
+
+```sh
+MSYS_NO_PATHCONV=1 sh scripts/gen-dev-cert.sh   # crea certs/dev.crt y certs/dev.key (ignorados por git)
+docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile app up -d --build
+curl -k https://localhost:8443/api/health
+```
+
+`docker-compose.tls.yml` monta `apps/web/nginx-tls.conf` (TLS 1.2/1.3 en 443, HSTS) y `./certs`, y publica `127.0.0.1:8443` (`WEB_TLS_PORT`). El certificado es solo de desarrollo; en producción debe usarse un certificado de una CA (por ejemplo Let's Encrypt) o terminar TLS en el proveedor.

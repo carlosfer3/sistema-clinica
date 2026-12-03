@@ -183,6 +183,7 @@ export const responseSchemas: Record<string, SchemaObject> = {
     notificaciones: array(object({ id: text, tipo: text, citaId: integer, inicio: nullable(instant), inicioAnterior: nullable(instant), especialidad: text, pendienteConfirmacion: { type: 'boolean' }, creadoEn: instant, leida: { type: 'boolean' } })),
     noLeidas: integer, pagina: integer, hayMas: { type: 'boolean' },
   }),
+  Health: object({ status: text, db: text }),
   Error: object(
     {
       statusCode: integer,
