@@ -9,6 +9,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { NursingQueueDto } from '../agenda/nursing-queue.dto.js';
 
@@ -22,29 +23,42 @@ export class ChargesQueryDto extends NursingQueueDto {
   pacienteId?: number;
 }
 export class CreateChargeDto {
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  @ApiProperty({ minimum: 1 })
-  pacienteId: number;
+  @ApiPropertyOptional({
+    minimum: 1,
+    description:
+      'Cita atendida. Si se indica, el servidor toma paciente, convenio, tarifa y copago; no se envían concepto ni importe.',
+  })
+  citaId?: number;
+  @ValidateIf((dto: CreateChargeDto) => dto.citaId === undefined)
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  @ApiPropertyOptional({ minimum: 1, description: 'Obligatorio sin citaId.' })
+  pacienteId?: number;
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
+  @ValidateIf((dto: CreateChargeDto) => dto.citaId === undefined)
   @IsString()
   @Matches(/\S/)
   @MaxLength(160)
-  @ApiProperty({ maxLength: 160 })
-  concepto: string;
+  @ApiPropertyOptional({ maxLength: 160, description: 'Obligatorio sin citaId.' })
+  concepto?: string;
+  @ValidateIf((dto: CreateChargeDto) => dto.citaId === undefined)
   @IsInt()
   @Min(1)
   @Max(100000000)
-  @ApiProperty({
+  @ApiPropertyOptional({
     minimum: 1,
     maximum: 100000000,
     description:
       'Importe en céntimos de PEN. No se aceptan importes calculados por el paciente.',
   })
-  montoCentimos: number;
+  montoCentimos?: number;
 }
 export class SettleChargeDto {
   @IsIn(['efectivo', 'tarjeta', 'yape', 'plin', 'transferencia'])

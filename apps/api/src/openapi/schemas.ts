@@ -59,14 +59,32 @@ const charge = {
   pagadoEn: nullable(instant),
   metodoPago: nullable(text),
   referencia: nullable(text),
+  citaId: nullable(integer),
+  precioCentimos: nullable(integer),
+  convenio: nullable(object({ id: integer, nombre: text, tipo: text })),
+};
+const agreement = {
+  id: integer,
+  nombre: text,
+  tipo: { type: 'string', enum: ['particular', 'eps', 'soat'] } as SchemaObject,
+  coberturaPct: integer,
 };
 export const responseSchemas: Record<string, SchemaObject> = {
   MedicalDirectory: object({ especialidades: array(object({ id: integer, nombre: text })), pagina: integer, limite: integer, hayMas: { type: 'boolean' }, medicos: array(object({ ...identity, especialidad: object({ id: integer, nombre: text }) })) }),
   AdmissionSummary: object({ fecha: { type: 'string', format: 'date' }, zonaHoraria: text, citasHoy: integer, llegadasRegistradas: integer, pendientesLlegada: integer, solicitudesPendientes: integer }),
   Charge: object(charge),
-  BillingPatient: object({ ...identity, numeroDocumento: text }),
+  Agreement: object(agreement),
+  BillingPatient: object({
+    ...identity,
+    numeroDocumento: text,
+    convenio: object(agreement),
+    citasPorCobrar: array(object({
+      id: integer, inicio: instant, especialidad: text, medico: object(names),
+      precioCentimos: integer, copagoCentimos: integer,
+    })),
+  }),
   Charges: object({
-    cobros: array(object({ ...charge, paciente: ref('BillingPatient') })),
+    cobros: array(object({ ...charge, paciente: object({ ...identity, numeroDocumento: text }) })),
     hayMas: { type: 'boolean' },
     pagina: integer,
     moneda: { type: 'string', enum: ['PEN'] },

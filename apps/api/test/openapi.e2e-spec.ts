@@ -47,6 +47,7 @@ describe('OpenAPI contract and Swagger UI', () => {
     ['post', '/api/portal/appointments'],
     ['post', '/api/portal/appointments/{id}/reschedule'],
     ['post', '/api/portal/notifications/read'],
+    ['get', '/api/patients/agreements'],
     ['post', '/api/portal/appointments/{id}/cancel'],
     ['get', '/api/consultations/diagnoses'],
     ['post', '/api/consultations'],
