@@ -1,3 +1,4 @@
+import { ReportsModule } from './reports/reports.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
 import { PortalModule } from './portal/portal.module.js';
@@ -25,6 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AgendaModule,
     PortalModule,
     BillingModule,
+    ReportsModule,
     RemindersModule,
     ConsultationsModule,
     ObserveModule.forRoot({

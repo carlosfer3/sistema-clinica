@@ -46,6 +46,8 @@ try {
       nombres: 'Enfermeria',
       apellidos: 'Ficticia',
     },
+    { username: 'demo.gerencia', rol: 'gerencia', nombres: 'Gerencia', apellidos: 'Ficticia' },
+    { username: 'demo.laboratorio', rol: 'laboratorio', nombres: 'Laboratorio', apellidos: 'Ficticio' },
   ];
   const doctors = [
     {

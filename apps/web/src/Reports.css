@@ -1,0 +1,6 @@
+.report-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: 1rem; }
+.report-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.report-tiles .card { padding: 1rem; }
+.report-tiles strong { display: block; font-size: 1.6rem; color: #1976a7; }
+.report-tiles span { color: #5a778b; font-size: .8rem; }
+.report-table { min-width: 0; }
