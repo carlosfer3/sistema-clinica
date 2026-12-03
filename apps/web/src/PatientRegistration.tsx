@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { api, ApiError } from './api'
 import type { Session } from './api'
@@ -12,6 +12,9 @@ const localToday = () => {
 
 export function PatientRegistration({ session, initialDni, onSelected, onCancel, onExpired, onBusyChange }: { session: Session; initialDni: string; onSelected: (patient: Patient, created: boolean) => void; onCancel: () => void; onExpired: () => void; onBusyChange: (busy: boolean) => void }) {
   const [form, setForm] = useState({ tipoDocumento: 'DNI', numeroDocumento: initialDni, nombres: '', apellidos: '', fechaNacimiento: '', sexo: '', telefono: '', correo: '', direccion: '' })
+  const [convenioId, setConvenioId] = useState('')
+  const [agreements, setAgreements] = useState<{ id: number; nombre: string }[]>([])
+  useEffect(() => { api<{ id: number; nombre: string }[]>('/patients/agreements', { token: session.token }).then(setAgreements).catch(() => {}) }, [session.token])
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
   const [error, setError] = useState('')
@@ -37,7 +40,7 @@ export function PatientRegistration({ session, initialDni, onSelected, onCancel,
     }
     setPending(true); setError('')
     try {
-      const patient = await api<Patient>('/patients', { token: session.token, body })
+      const patient = await api<Patient>('/patients', { token: session.token, body: { ...body, ...(convenioId ? { convenioId: Number(convenioId) } : {}) } })
       onSelected(patient, true)
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
@@ -79,6 +82,7 @@ export function PatientRegistration({ session, initialDni, onSelected, onCancel,
         <label htmlFor="new-phone">Teléfono (obligatorio)</label><input id="new-phone" type="tel" autoComplete="tel" required minLength={6} maxLength={20} value={form.telefono} onChange={e => update('telefono', e.target.value)} />
         <label htmlFor="new-email">Correo (obligatorio)</label><input id="new-email" type="email" autoComplete="email" required maxLength={120} value={form.correo} onChange={e => update('correo', e.target.value)} />
         <label htmlFor="new-address">Dirección (opcional)</label><input id="new-address" autoComplete="street-address" maxLength={200} value={form.direccion} onChange={e => update('direccion', e.target.value)} />
+        {agreements.length > 0 && <><label htmlFor="new-agreement">Convenio (opcional)</label><select id="new-agreement" value={convenioId} onChange={e => setConvenioId(e.target.value)}><option value="">Particular (por defecto)</option>{agreements.filter(a => a.id !== 1).map(a => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></>}
         <div className="registration-actions"><button type="button" className="secondary" onClick={onCancel}>Cancelar registro</button><button className="primary" disabled={duplicateId !== null}>{busy ? 'Procesando…' : 'Guardar paciente'}</button></div>
         {duplicateId !== null && !duplicate && <button type="button" className="secondary" onClick={checkDuplicate}>Consultar paciente existente</button>}
         {duplicate && <div className="patient-selected"><strong>{duplicate.nombres} {duplicate.apellidos}</strong><p>{duplicate.tipoDocumento} · {duplicate.numeroDocumento}</p><button type="button" className="secondary" onClick={() => onSelected(duplicate, false)}>Seleccionar paciente existente</button></div>}
