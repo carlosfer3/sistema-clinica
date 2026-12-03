@@ -204,7 +204,7 @@ describe('Patient portal (HTTP, mocked database)', () => {
     expect(response.body.notificaciones).toHaveLength(2);
     expect(response.body.hayMas).toBe(true);
     const [sql, ...parameters] = notificationRows.mock.calls[0];
-    expect(parameters).toEqual([41, 41, 2, 3]);
+    expect(parameters).toEqual([41, 41, 7, 2, 3]);
     expect(sql.join('')).toContain("b.accion = 'CONFIRM_CITA'");
     expect(sql.join('')).toContain('NOT EXISTS');
     expect(response.body.notificaciones[0]).not.toHaveProperty('correo');

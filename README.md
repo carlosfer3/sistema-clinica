@@ -306,6 +306,8 @@ Primera parte implementada: modelos `Consultorio` y `HorarioMedico`, con horario
 
 El modelo permite bloques de varias citas; la consulta de disponibilidad genera únicamente turnos completos desde `horaInicio`, dejando fuera cualquier resto menor que `duracionCitaMin`. Los horarios aún no tienen endpoints de administración; el seed de demostración permite cargar bloques ficticios. La reserva por API valida que cada cita nueva coincida con un turno completo del horario; no modifica las citas anteriores.
 
+Para este MVP, el cierre de los bloques de tarde que terminaban a las 20:00 se amplía a las **22:00 (10 p. m.), hora de Lima**, mediante la migración `20261114000100_extend_mvp_evening_hours`. Se conservan los días, las horas de inicio y las duraciones de cita. Con citas de 30 minutos, el último turno es de 21:30 a 22:00; con citas de 20 minutos, de 21:40 a 22:00, sujeto a disponibilidad.
+
 Consulta implementada: `GET /api/agenda/availability?fecha=2026-11-09&especialidadId=1&medicoId=1`. Requiere Bearer JWT con rol `admision`, `medico` o `enfermeria`. `fecha` (YYYY-MM-DD válido) y `especialidadId` (entero positivo) son obligatorios; `medicoId` es opcional. Los IDs del ejemplo deben corresponder a los datos locales. Campos desconocidos o parámetros inválidos devuelven 400.
 
 Devuelve `{ fecha, zonaHoraria: "America/Lima", especialidadId, turnos }`. Cada turno contiene `medicoId`, `medico: { nombres, apellidos }`, `consultorioId`, `consultorio`, `inicio` y `fin`. Los instantes se serializan en UTC (08:00 de Lima corresponde a 13:00Z). Solo incluye turnos completos futuros, de médicos activos con rol médico y consultorios activos. Excluye solapamientos con citas no canceladas, incluso si comienzan el día anterior. Los intervalos adyacentes se permiten. Sin coincidencias o con fecha pasada devuelve `turnos: []`. La lectura registra `READ_AVAILABILITY` y no expone pacientes ni detalles de citas.
@@ -428,6 +430,10 @@ Verificación del incremento: compilación y lint correctos; 228 pruebas HTTP co
 
 Verificación de la interfaz HU08: build y lint de API/web correctos; suite de 247 pruebas HTTP y 37 pruebas Playwright aprobadas, más una prueba adicional de rechazo de filtro médico (20 pruebas de bandeja aprobadas). En esta ejecución, las pruebas PostgreSQL no pudieron conectarse a `localhost:5433`; la validación integrada del nuevo flujo sigue pendiente.
 
+
+### Agenda del médico
+
+El portal médico incluye **Mi agenda**, un calendario FullCalendar React con vistas de mes, semana, día y lista, navegación por fechas y detalle de cada cita. Muestra únicamente las reservas propias programadas, confirmadas y reprogramadas, en hora de Lima, aunque todavía no tengan llegada o triaje. Ver [contrato, alcance y validación](apps/web/MEDICAL-CALENDAR.md).
 
 ### Reprogramación y cancelación (HU05)
 

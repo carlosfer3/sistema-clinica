@@ -160,7 +160,7 @@ export class PortalService {
     const rows = await this.prisma.$queryRaw<{
       id: string; tipo: string; citaId: number; inicio: Date | null;
       inicioAnterior: Date | null; especialidad: string;
-      pendienteConfirmacion: boolean; creadoEn: Date;
+      pendienteConfirmacion: boolean; creadoEn: Date; leida: boolean; noLeidas: number;
     }[]>`
       WITH avisos AS (
         SELECT 'aviso-' || n.id AS id, n.tipo, n.cita_id AS "citaId", n.inicio,
@@ -178,10 +178,33 @@ export class PortalService {
         WHERE c.paciente_id = ${pacienteId} AND b.accion = 'CONFIRM_CITA'
           AND NOT EXISTS (SELECT 1 FROM notificacion_cita n WHERE n.cita_id = c.id AND n.tipo = 'confirmacion')
       )
-      SELECT * FROM avisos ORDER BY "creadoEn" DESC, id DESC
+      SELECT a.*, (l.notificacion_id IS NOT NULL) AS leida,
+        (count(*) FILTER (WHERE l.notificacion_id IS NULL) OVER ())::int AS "noLeidas"
+      FROM avisos a LEFT JOIN lectura_notificacion l
+        ON l.notificacion_id = a.id AND l.usuario_id = ${actorId}
+      ORDER BY "creadoEn" DESC, a.id DESC
       OFFSET ${(query.pagina - 1) * query.limite} LIMIT ${query.limite + 1}
     `;
-    return { notificaciones: rows.slice(0, query.limite), pagina: query.pagina, hayMas: rows.length > query.limite };
+    return { notificaciones: rows.slice(0, query.limite), noLeidas: rows[0]?.noLeidas ?? 0, pagina: query.pagina, hayMas: rows.length > query.limite };
+  }
+
+  async readNotifications(ids: string[], actorId: number, ip?: string) {
+    await this.audit.record(actorId, 'READ_OWN_NOTIFICATIONS', 'portal/notifications/read', ip);
+    const pacienteId = await this.patientId(actorId);
+    await this.prisma.$executeRaw`
+      INSERT INTO lectura_notificacion (usuario_id, notificacion_id)
+      SELECT ${actorId}, owned.id FROM (
+        SELECT 'aviso-' || n.id AS id FROM notificacion_cita n
+        JOIN cita c ON c.id = n.cita_id WHERE c.paciente_id = ${pacienteId}
+        UNION ALL
+        SELECT 'auditoria-' || b.id FROM bitacora_auditoria b
+        JOIN cita c ON b.recurso = 'agenda/appointments/' || c.id
+        WHERE c.paciente_id = ${pacienteId} AND b.accion = 'CONFIRM_CITA'
+          AND NOT EXISTS (SELECT 1 FROM notificacion_cita n WHERE n.cita_id = c.id AND n.tipo = 'confirmacion')
+      ) owned WHERE owned.id = ANY(${ids}::text[])
+      ON CONFLICT (usuario_id, notificacion_id) DO NOTHING
+    `;
+    return { ok: true };
   }
 
   async historyContext(actorId: number, ip?: string) {

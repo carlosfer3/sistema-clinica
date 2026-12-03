@@ -1,5 +1,6 @@
 import { AppointmentProgress } from './AppointmentProgress'
 import { PatientNotifications } from './PatientNotifications'
+import { useUnreadNotifications } from './useUnreadNotifications'
 import { PatientHistoryTimeline } from './PatientHistoryTimeline'
 import { PatientAlerts } from './PatientAlerts'
 import { PatientPayments } from './PatientPayments'
@@ -469,6 +470,7 @@ export function PatientPortal({
   onLogout: () => void
 }) {
   const [portalDay, setPortalDay] = useState(today)
+  const { count: unreadNotifications, refresh: refreshNotifications } = useUnreadNotifications(session, onExpired)
   useEffect(() => {
     const timer = setInterval(() => setPortalDay(today()), 60000)
     return () => clearInterval(timer)
@@ -850,6 +852,7 @@ export function PatientPortal({
               onClick={() => setModal({ kind: 'notifications' })}
             >
               <Icon name="bell" />
+              {unreadNotifications > 0 && <span className="pp-notification-count" role="status" aria-label={`${unreadNotifications} notificaciones nuevas`}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
             </button>
             <button
               className="pp-account-button"
@@ -1177,7 +1180,7 @@ export function PatientPortal({
               personales, contacta a Clínica San Rafael.
             </p>
           )}
-          {modal.kind === 'notifications' && (<><PatientNotifications session={session} onExpired={onExpired} onAppointments={() => { setModal(null); navigate('appointments') }} />
+          {modal.kind === 'notifications' && (<><PatientNotifications session={session} onExpired={onExpired} onRead={refreshNotifications} onAppointments={() => { setModal(null); navigate('appointments') }} />
             <PatientAlerts
               session={session}
               appointments={appointments?.citas ?? null}

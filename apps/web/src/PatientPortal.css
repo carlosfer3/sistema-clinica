@@ -1075,6 +1075,8 @@
 .pp-alerts-heading > .pp-alerts-count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #fff1d6; color: #895500; }
 .pp-alerts .pp-alert-item { gap: 14px; padding: 18px 20px; background: white; border-bottom: 1px solid #e0e4f2; }
 .pp-alert-item > div { min-width: 0; }
+.pp-account .pp-icon-button { position: relative; }
+.pp-notification-count { position: absolute; top: -5px; right: -6px; min-width: 19px; height: 19px; padding: 0 4px; border: 2px solid #fff; border-radius: 999px; background: #c52c43; color: #fff; font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; }
 .pp-alert-badge { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #eff4ff; color: #3e4198; }
 .pp-alert-action, .pp-alert-payment { box-shadow: inset 4px 0 0 #a46913; }
 .pp-alert-action .pp-alert-badge, .pp-alert-payment .pp-alert-badge { background: #fff1d6; color: #895500; }

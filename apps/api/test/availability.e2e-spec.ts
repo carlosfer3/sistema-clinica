@@ -189,6 +189,27 @@ describe('Availability (HTTP, mocked database)', () => {
     expect(response.body.turnos[0].inicio).toBe('2099-01-05T13:20:00.000Z');
   });
 
+  it('keeps an evening appointment occupied after arrival and triage, across the UTC date boundary', async () => {
+    schedules.mockResolvedValue([{
+      medicoId: 2, consultorioId: 1,
+      horaInicio: new Date('1970-01-01T20:00:00Z'),
+      horaFin: new Date('1970-01-01T21:00:00Z'), duracionCitaMin: 30,
+      medico: { usuario: { nombres: 'Demo', apellidos: 'Medico' } }, consultorio: { nombre: 'Demo 1' },
+    }]);
+    appointments.mockResolvedValue([{
+      medicoId: 2, estado: 'confirmada', llegadaEn: new Date(), preparacionCompletadaEn: new Date(),
+      fechaHoraInicio: new Date('2099-01-06T01:00:00Z'),
+      fechaHoraFin: new Date('2099-01-06T01:30:00Z'),
+    }]);
+    const response = await request(app.getHttpServer()).get(url).auth(token, { type: 'bearer' }).expect(200);
+    expect(response.body.turnos.map((s: { inicio: string }) => s.inicio)).toEqual(['2099-01-06T01:30:00.000Z']);
+    expect(appointments).toHaveBeenCalledWith(expect.objectContaining({ where: {
+      medicoId: { in: [2] }, estado: { not: 'cancelada' },
+      fechaHoraInicio: { lt: new Date('2099-01-06T05:00:00Z') },
+      fechaHoraFin: { gt: new Date('2099-01-05T05:00:00Z') },
+    } }));
+  });
+
   it('returns empty availability without schedules', async () => {
     schedules.mockResolvedValue([]);
     const response = await request(app.getHttpServer())

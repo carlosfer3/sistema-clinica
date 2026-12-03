@@ -1,5 +1,6 @@
 import { DailyAppointmentsDto } from './daily-appointments.dto.js';
 import { DirectoryDto } from './directory.dto.js';
+import { MedicalCalendarDto } from './medical-calendar.dto.js';
 import { VitalSignsDto } from './vital-signs.dto.js';
 import { NursingQueueDto } from './nursing-queue.dto.js';
 import { NursingWorklistDto } from './nursing-worklist.dto.js';
@@ -605,6 +606,39 @@ export class AgendaService {
     return appointment.evaluacionPrevia;
   }
 
+  async medicalCalendar(query: MedicalCalendarDto, actorId: number, ip?: string) {
+    const start = new Date(`${query.desde}T00:00:00-05:00`);
+    const end = new Date(`${query.hasta}T00:00:00-05:00`);
+    const days = (end.getTime() - start.getTime()) / 86400000;
+    if (!Number.isFinite(days) || days <= 0 || days > 62) {
+      throw new BadRequestException('Date range must be between 1 and 62 days');
+    }
+    await this.audit.record(actorId, 'READ_OWN_MEDICAL_CALENDAR', 'agenda/medical-calendar', ip);
+    const rows = await this.prisma.cita.findMany({
+      where: {
+        medico: { usuarioId: actorId },
+        fechaHoraInicio: { gte: start, lt: end },
+        estado: { in: ['programada', 'confirmada', 'reprogramada'] },
+      },
+      select: {
+        id: true, fechaHoraInicio: true, fechaHoraFin: true, estado: true, modalidad: true,
+        llegadaEn: true, preparacionCompletadaEn: true,
+        paciente: { select: { id: true, nombres: true, apellidos: true, tipoDocumento: true, numeroDocumento: true } },
+        medico: { select: { especialidad: { select: { nombre: true } } } },
+      },
+      orderBy: [{ fechaHoraInicio: 'asc' }, { id: 'asc' }],
+    });
+    return {
+      desde: query.desde, hasta: query.hasta, zonaHoraria: 'America/Lima',
+      citas: rows.map(row => ({
+        id: row.id, inicio: row.fechaHoraInicio, fin: row.fechaHoraFin,
+        estado: row.estado, modalidad: row.modalidad, llegadaEn: row.llegadaEn,
+        preparacionCompletadaEn: row.preparacionCompletadaEn,
+        paciente: row.paciente, especialidad: row.medico.especialidad.nombre,
+      })),
+    };
+  }
+
   async dailyAppointments(
     query: DailyAppointmentsDto,
     actorId: number,
@@ -658,7 +692,7 @@ export class AgendaService {
           },
         },
       },
-      orderBy: [{ fechaHoraInicio: 'asc' }, { id: 'asc' }],
+      orderBy: [{ fechaHoraInicio: 'desc' }, { id: 'desc' }],
       skip: (query.pagina - 1) * query.limite,
       take: query.limite + 1,
     });

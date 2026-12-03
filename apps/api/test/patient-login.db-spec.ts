@@ -203,6 +203,45 @@ describe('Patient credentials (isolated PostgreSQL schema)', () => {
     expect(
       (await db.cita.findUniqueOrThrow({ where: { id } })).pacienteId,
     ).toBe(patient.id);
+    const doctorToken = await app.get(JwtService).signAsync({ sub: doctorUser.id });
+    const calendarPath = '/api/agenda/medical-calendar?desde=2099-01-01&hasta=2099-02-01';
+    const calendar = await request(app.getHttpServer()).get(calendarPath).auth(doctorToken, { type: 'bearer' }).expect(200);
+    expect(calendar.body.citas.map((item: { id: number }) => item.id)).toEqual([id]);
+    const otherDoctor = await db.usuario.create({ data: {
+      username: 'other-calendar-doctor', rol: 'medico', nombres: 'Otro', apellidos: 'Medico', passwordHash: 'unused',
+    } });
+    const otherDoctorToken = await app.get(JwtService).signAsync({ sub: otherDoctor.id });
+    await request(app.getHttpServer()).get(calendarPath).auth(otherDoctorToken, { type: 'bearer' }).expect(200)
+      .expect(res => expect(res.body.citas).toEqual([]));
+    const notices = () => request(app.getHttpServer())
+      .get('/api/portal/notifications?pagina=1&limite=1')
+      .auth(patientToken, { type: 'bearer' });
+    const initialNotices = (await notices().expect(200)).body;
+    expect(initialNotices.noLeidas).toBe(4);
+    expect(initialNotices.notificaciones[0].leida).toBe(false);
+    const read = () => request(app.getHttpServer())
+      .post('/api/portal/notifications/read')
+      .auth(patientToken, { type: 'bearer' })
+      .send({ ids: [initialNotices.notificaciones[0].id, 'aviso-999999999'] });
+    await read().expect(200);
+    await read().expect(200);
+    const afterRead = (await notices().expect(200)).body;
+    expect(afterRead.noLeidas).toBe(3);
+    expect(afterRead.notificaciones[0].leida).toBe(true);
+    const otherUser = await db.usuario.create({ data: {
+      username: 'notification-other', rol: 'paciente', nombres: 'Otra', apellidos: 'Cuenta', passwordHash: 'unused',
+    } });
+    await db.paciente.create({ data: {
+      usuarioId: otherUser.id, nombres: 'Otra', apellidos: 'Cuenta', tipoDocumento: 'DNI', numeroDocumento: '12345678',
+      fechaNacimiento: new Date('1990-01-01'), sexo: 'F', telefono: '999999999', correo: 'other@example.test',
+    } });
+    const otherToken = await app.get(JwtService).signAsync({ sub: otherUser.id });
+    await request(app.getHttpServer()).post('/api/portal/notifications/read')
+      .auth(otherToken, { type: 'bearer' }).send({ ids: [initialNotices.notificaciones[0].id] }).expect(200);
+    const receipts = await db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM lectura_notificacion`;
+    expect(receipts[0].total).toBe(1);
+    await request(app.getHttpServer()).post('/api/portal/notifications/read')
+      .auth(patientToken, { type: 'bearer' }).send({ ids: [] }).expect(400);
   });
 
   it('shows real charges only to their patient, requires cashier verification and records a payment once', async () => {

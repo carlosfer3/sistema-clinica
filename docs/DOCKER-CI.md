@@ -43,4 +43,17 @@ Las claves de CI son ficticias y los trabajadores de correo están deshabilitado
 
 ## Estado de verificación
 
-Los archivos YAML se analizaron correctamente y los comandos de build, lint y pruebas se ejecutaron localmente. **Docker no está instalado en esta máquina**: no se ha afirmado una construcción o ejecución local de las imágenes. El workflow queda preparado; su resultado en GitHub requiere subir los cambios y ejecutar Actions. Tampoco se ha afirmado revisión por PR ni fusión en la rama principal. Esos puntos continúan pendientes de la Definition of Done.
+**03/12/2026 — ejecución local real** (Docker 29.8.2, Compose v5.6.0, Windows 11):
+
+| Comprobación | Resultado |
+| --- | --- |
+| `docker compose --profile app up --build -d --wait` | postgres, redis, mailpit, migrate, api y web sanos. |
+| `migrate` | Migraciones aplicadas; catálogo CIE-10 idempotente (15.037 existentes, 0 insertados). |
+| `docker compose run --rm --no-deps migrate npm run test:db` | 5 archivos, 41 pruebas aprobadas con PostgreSQL real. |
+| Nginx (`/`, `/pacientes/login`, `/api/docs`, `/api/openapi.json`) | HTTP 200. |
+| API fuera de contenedor: unitarias / HTTP | 23 / 367 aprobadas. |
+| Web: build, lint, Playwright | Correctos; 98 casos aprobados (API simulada). |
+
+Notas del entorno: si el repositorio está en una carpeta sincronizada con la nube (OneDrive), BuildKit falla con `invalid file request` porque los archivos son *reparse points*; construir desde una copia fuera de la carpeta sincronizada. Si el puerto 8080 está ocupado, usar `WEB_PORT=8081`. `JWT_SECRET` debe existir en el `.env` de la raíz o en el entorno.
+
+El resultado de GitHub Actions y la revisión por PR se registran en el PR de entrega.

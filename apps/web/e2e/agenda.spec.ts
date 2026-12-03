@@ -71,6 +71,26 @@ async function choose(page: Page) {
   await page.getByRole("radio").check();
 }
 
+test("removes a selected slot occupied elsewhere on focus and periodic refresh", async ({ page }) => {
+  await page.clock.install();
+  await login(page);
+  await choose(page);
+  await expect(page.getByRole('radio')).toBeChecked();
+  let occupied = true;
+  await page.route('**/api/agenda/availability?*', route => route.fulfill({ json: { turnos: occupied ? [] : [slot] } }));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Confirmar reserva' })).toHaveCount(0);
+  occupied = false;
+  await page.clock.fastForward(15000);
+  await expect(page.getByRole('radio')).toHaveCount(1);
+  await page.getByRole('radio').check();
+  occupied = true;
+  await page.clock.fastForward(15000);
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Confirmar reserva' })).toHaveCount(0);
+});
+
 test("reserves the selected patient and slot, shows Lima confirmation and refreshes availability", async ({
   page,
 }) => {

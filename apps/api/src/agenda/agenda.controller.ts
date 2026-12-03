@@ -27,12 +27,23 @@ import { Roles } from '../auth/auth.decorators.js';
 import type { AuthRequest } from '../auth/auth.types.js';
 import { AvailabilityDto } from './availability.dto.js';
 import { AgendaService } from './agenda.service.js';
+import { MedicalCalendarDto } from './medical-calendar.dto.js';
 import { CreateAppointmentDto } from './create-appointment.dto.js';
 
 @ApiTags('Agenda y atención previa')
 @Controller('agenda')
 export class AgendaController {
   constructor(private readonly agenda: AgendaService) {}
+
+  @Get('medical-calendar')
+  @Roles('medico')
+  @ApiContract('Consultar mi agenda médica por rango de días', 'MedicalCalendar', {
+    description: 'Solo citas propias programadas, confirmadas o reprogramadas. Fechas locales de Lima; hasta es exclusivo. Máximo 62 días, sin truncar citas.',
+    errors: { 400: 'Rango de fechas inválido o mayor de 62 días.' },
+  })
+  medicalCalendar(@Query() query: MedicalCalendarDto, @Req() req: AuthRequest, @Ip() ip: string) {
+    return this.agenda.medicalCalendar(query, req.user!.id, ip);
+  }
 
   @ApiContract('Filtrar directorio médico', 'MedicalDirectory', {
     description: 'Solo admisión. Especialidades disponibles y médicos paginados por especialidad o nombre. Sin filtros no devuelve médicos.',

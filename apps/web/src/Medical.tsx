@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { api, ApiError } from './api'
 import type { Session } from './api'
@@ -6,6 +6,8 @@ import { PatientHistory } from './PatientHistory'
 import { ClinicalAnnulments } from './ClinicalAnnulments'
 import './MedicalConfirmation.css'
 import './Medical.css'
+
+const MedicalCalendar = lazy(() => import('./MedicalCalendar').then(module => ({ default: module.MedicalCalendar })))
 
 type Appointment = {
   citaId: number
@@ -75,9 +77,9 @@ export function Medical({
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [otherBusy, setOtherBusy] = useState(false)
-  const [view, setView] = useState<'patients' | 'consultations'>('patients')
+  const [view, setView] = useState<'patients' | 'consultations' | 'calendar'>('patients')
   useEffect(() => {
-    onSectionChange(selected ? 'Atención en curso' : view === 'consultations' ? 'Consultas registradas' : 'Pacientes preparados')
+    onSectionChange(selected ? 'Atención en curso' : view === 'calendar' ? 'Mi agenda' : view === 'consultations' ? 'Consultas registradas' : 'Pacientes preparados')
   }, [selected, view, onSectionChange])
   const lock = useRef(false)
   function reload() {
@@ -158,6 +160,13 @@ export function Medical({
         </div>
         <nav aria-label="Opciones del médico">
           <button
+            aria-current={!selected && view === 'calendar' ? 'page' : undefined}
+            disabled={Boolean(selected) || saving || otherBusy}
+            onClick={() => setView('calendar')}
+          >
+            <span aria-hidden="true">▦</span>Mi agenda
+          </button>
+          <button
             aria-current={selected ? 'page' : undefined}
             disabled={!selected}
             onClick={() =>
@@ -194,7 +203,7 @@ export function Medical({
       </aside>
       <div className="medical-page-context">
         <p>
-          {queue?.fecha ? `${queue.fecha} · ` : ''}{selected ? 'Revisa la evaluación y registra la consulta del paciente.' : view === 'consultations' ? 'Consulta tus atenciones registradas y gestiona sus anulaciones.' : 'Selecciona un paciente preparado para iniciar su atención.'} Horario de Lima.
+          {view !== 'calendar' && queue?.fecha ? `${queue.fecha} · ` : ''}{selected ? 'Revisa la evaluación y registra la consulta del paciente.' : view === 'calendar' ? 'Consulta tus próximas citas y organiza tus atenciones a lo largo de los días.' : view === 'consultations' ? 'Consulta tus atenciones registradas y gestiona sus anulaciones.' : 'Selecciona un paciente preparado para iniciar su atención.'} Horario de Lima.
         </p>
       </div>
       {error && (
@@ -219,7 +228,7 @@ export function Medical({
         />
       ) : (
         <>
-          {view === 'consultations' ? (
+          {view === 'calendar' ? <Suspense fallback={<p role="status">Cargando calendario…</p>}><MedicalCalendar session={session} onExpired={onExpired} /></Suspense> : view === 'consultations' ? (
             <div className="medical-panel">
               <ClinicalAnnulments
                 session={session}
