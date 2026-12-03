@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import {
   CreateConsultationDto,
+  CreateLabOrderDto,
   DiagnosisSearchDto,
 } from './consultation.dto.js';
 
@@ -16,6 +17,11 @@ const details = {
   diagnosticos: { orderBy: { orden: 'asc' as const } },
   recetaItems: { orderBy: { orden: 'asc' as const } },
 } satisfies Prisma.ConsultaInclude;
+
+export const labOrderDetails = {
+  items: { orderBy: { id: 'asc' as const }, select: { estudio: true } },
+  resultado: true,
+} satisfies Prisma.OrdenEstudioInclude;
 
 @Injectable()
 export class ConsultationsService {
@@ -177,6 +183,34 @@ export class ConsultationsService {
       },
       { isolationLevel: 'ReadCommitted' },
     );
+  }
+
+  async labCatalog(actorId: number, ip?: string) {
+    await this.audit.record(actorId, 'READ_LAB_CATALOG', 'consultations/lab-catalog', ip);
+    return this.prisma.estudio.findMany({ orderBy: [{ tipo: 'asc' }, { nombre: 'asc' }] });
+  }
+
+  async createLabOrder(id: number, dto: CreateLabOrderDto, actorId: number, ip?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      // FOR SHARE blocks a concurrent annulment (which takes FOR UPDATE) until this order commits.
+      await tx.$queryRaw`SELECT id FROM consulta WHERE id = ${id} FOR SHARE`;
+      const consultation = await tx.consulta.findFirst({ where: { id, medico: { usuarioId: actorId } }, select: { estado: true } });
+      if (!consultation) throw new NotFoundException('Consultation not accessible');
+      if (consultation.estado === 'anulado') throw new ConflictException('Annulled consultation cannot receive orders');
+      if ((await tx.estudio.count({ where: { id: { in: dto.estudios } } })) !== dto.estudios.length)
+        throw new BadRequestException('All studies must exist in the catalog');
+      const order = await tx.ordenEstudio.create({
+        data: {
+          consultaId: id,
+          solicitadaPor: actorId,
+          indicaciones: dto.indicaciones?.trim() || null,
+          items: { create: dto.estudios.map((estudioId) => ({ estudioId })) },
+        },
+        include: labOrderDetails,
+      });
+      await tx.bitacoraAuditoria.create({ data: { usuarioId: actorId, accion: 'CREATE_LAB_ORDER', recurso: `lab-orders/${order.id}`, ipOrigen: ip } });
+      return order;
+    });
   }
 
   async findOne(id: number, actorId: number, ip?: string) {

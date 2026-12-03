@@ -84,6 +84,17 @@ export class PatientsService {
                 indicaciones: true,
               },
             },
+            ordenes: {
+              orderBy: { id: 'asc' },
+              select: {
+                id: true,
+                estado: true,
+                solicitadaEn: true,
+                indicaciones: true,
+                items: { orderBy: { id: 'asc' }, select: { estudio: { select: { nombre: true, tipo: true } } } },
+                resultado: { select: { texto: true, registradoEn: true } },
+              },
+            },
           },
         },
       },

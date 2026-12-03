@@ -5,7 +5,7 @@ import type { Session } from './api'
 type History = {
   paciente: { nombres: string; apellidos: string; numeroDocumento: string; antecedentes: { id: number; tipo: string; descripcion: string; desde: string | null }[]; alergias: { id: number; sustancia: string; reaccion: string | null }[] }
   pagina: number; hayMas: boolean
-  consultas: { id: number; fechaHora: string; motivo: string; indicaciones: string | null; estado: 'activo' | 'anulado'; motivoAnulacion: string | null; anuladoEn: string | null; medico: { usuario: { nombres: string; apellidos: string }; especialidad: { nombre: string } }; diagnosticos: { codigo: string; descripcion: string; tipo: string }[]; recetaItems: { medicamento: string; dosis: string; via: string; frecuencia: string; duracion: string; indicaciones: string | null }[] }[]
+  consultas: { id: number; fechaHora: string; motivo: string; indicaciones: string | null; estado: 'activo' | 'anulado'; motivoAnulacion: string | null; anuladoEn: string | null; medico: { usuario: { nombres: string; apellidos: string }; especialidad: { nombre: string } }; diagnosticos: { codigo: string; descripcion: string; tipo: string }[]; recetaItems: { medicamento: string; dosis: string; via: string; frecuencia: string; duracion: string; indicaciones: string | null }[]; ordenes?: { id: number; estado: 'pendiente' | 'completada'; solicitadaEn: string; indicaciones: string | null; items: { estudio: { nombre: string } }[]; resultado: { texto: string; registradoEn: string } | null }[] }[]
 }
 const date = (value: string) => new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 
@@ -49,6 +49,8 @@ export function PatientHistory({ patientId, session, onExpired }: { patientId: n
         <p><strong>Indicaciones:</strong> {c.indicaciones || 'Sin indicaciones registradas.'}</p>
         <h6>Receta registrada</h6>
         {c.recetaItems.length ? <ul>{c.recetaItems.map((r, i) => <li key={i}><strong>{r.medicamento}</strong> · Dosis: {r.dosis} · Vía: {r.via} · Frecuencia: {r.frecuencia} · Duración: {r.duracion}{r.indicaciones && ` · ${r.indicaciones}`}</li>)}</ul> : <p>Sin receta registrada.</p>}
+        <h6>Estudios solicitados</h6>
+        {c.ordenes?.length ? <ul>{c.ordenes.map(o => <li key={o.id}><strong>Orden #{o.id} · {o.estado === 'completada' ? 'Completada' : 'Pendiente'}</strong> · {o.items.map(i => i.estudio.nombre).join(', ')} · {date(o.solicitadaEn)}{o.indicaciones && ` · ${o.indicaciones}`}{o.resultado && <p>Resultado ({date(o.resultado.registradoEn)}): {o.resultado.texto}</p>}</li>)}</ul> : <p>Sin estudios solicitados.</p>}
       </article>)}
       <nav className="daily-pagination" aria-label="Páginas de historia clínica"><button type="button" className="secondary" disabled={page === 1} onClick={() => reload(page - 1)}>Consultas más recientes</button><span>Página {page}</span><button type="button" className="secondary" disabled={!history.hayMas} onClick={() => reload(page + 1)}>Consultas más antiguas</button></nav>
     </>}

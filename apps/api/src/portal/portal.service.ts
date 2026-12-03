@@ -271,6 +271,15 @@ export class PortalService {
           },
           orderBy: { orden: 'asc' },
         },
+        ordenes: {
+          where: { estado: 'completada' },
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            items: { orderBy: { id: 'asc' }, select: { estudio: { select: { nombre: true, tipo: true } } } },
+            resultado: { select: { texto: true, registradoEn: true } },
+          },
+        },
       },
       orderBy: [{ fechaHora: 'desc' }, { id: 'desc' }],
       skip: (query.pagina - 1) * query.limite,

@@ -50,6 +50,23 @@ const evaluation = {
   observaciones: nullable(text),
 };
 
+const labStudy = { nombre: text, tipo: { type: 'string', enum: ['laboratorio', 'imagenes'] } as SchemaObject };
+const labStatus = { type: 'string', enum: ['pendiente', 'completada'] } as SchemaObject;
+const labOrder = {
+  id: integer,
+  consultaId: integer,
+  solicitadaPor: integer,
+  solicitadaEn: instant,
+  estado: labStatus,
+  indicaciones: nullable(text),
+  items: array(object({ estudio: object({ id: integer, ...labStudy }) })),
+  resultado: nullable(object({ id: integer, ordenId: integer, texto: text, registradoPor: integer, registradoEn: instant })),
+};
+const historyOrder = {
+  id: integer,
+  items: array(object({ estudio: object(labStudy) })),
+  resultado: nullable(object({ texto: text, registradoEn: instant })),
+};
 const charge = {
   id: integer,
   concepto: text,
@@ -127,6 +144,7 @@ export const responseSchemas: Record<string, SchemaObject> = {
             indicaciones: nullable(text),
           }),
         ),
+        ordenes: array(object(historyOrder)),
       }),
     ),
     pagina: integer,
@@ -224,6 +242,7 @@ export const responseSchemas: Record<string, SchemaObject> = {
             indicaciones: nullable(text),
           }),
         ),
+        ordenes: array(object({ ...historyOrder, estado: labStatus, solicitadaEn: instant, indicaciones: nullable(text) })),
       }),
     ),
   }),
@@ -300,6 +319,18 @@ export const responseSchemas: Record<string, SchemaObject> = {
   VitalSigns: object(evaluation),
   MedicalVitalSigns: object({ ...evaluation, autor: object(identity) }),
   DiagnosisCode: object({ codigo: text, descripcion: text }),
+  LabStudy: object({ id: integer, ...labStudy }),
+  LabOrder: object(labOrder),
+  LabTray: object({
+    pagina: integer,
+    limite: integer,
+    hayMas: { type: 'boolean' },
+    ordenes: array(object({
+      ...labOrder,
+      solicitante: object(names),
+      paciente: object({ id: integer, tipoDocumento: text, numeroDocumento: text, ...names }),
+    })),
+  }),
   ConsultationDiagnosis: object({
     id: integer,
     consultaId: integer,
