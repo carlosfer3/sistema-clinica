@@ -43,6 +43,17 @@ export class PatientsController {
     return this.patients.history(id, query, req.user!.id, ip);
   }
 
+  @ApiContract('Listar convenios', 'Agreement', {
+    array: true,
+    description:
+      'Admisión y caja. Catálogo de convenios (particular, EPS, SOAT) con su porcentaje de cobertura.',
+  })
+  @Get('agreements')
+  @Roles('admision', 'cajero')
+  agreements() {
+    return this.patients.agreements();
+  }
+
   @ApiContract('Registrar paciente', 'Patient', {
     status: 201,
     description:

@@ -30,6 +30,9 @@ describe('OpenAPI contract and Swagger UI', () => {
   });
   const endpoints = [
     ['get', '/api'],
+    ['get', '/api/health'],
+    ['get', '/api/reports/specialties'],
+    ['get', '/api/reports/indicators'],
     ['get', '/api/billing/patients'],
     ['get', '/api/billing/charges'],
     ['post', '/api/billing/charges'],
@@ -47,12 +50,17 @@ describe('OpenAPI contract and Swagger UI', () => {
     ['post', '/api/portal/appointments'],
     ['post', '/api/portal/appointments/{id}/reschedule'],
     ['post', '/api/portal/notifications/read'],
+    ['get', '/api/patients/agreements'],
     ['post', '/api/portal/appointments/{id}/cancel'],
     ['get', '/api/consultations/diagnoses'],
     ['post', '/api/consultations'],
     ['get', '/api/consultations'],
     ['post', '/api/consultations/{id}/annul'],
     ['get', '/api/consultations/{id}'],
+    ['get', '/api/consultations/lab-catalog'],
+    ['post', '/api/consultations/{id}/lab-orders'],
+    ['get', '/api/laboratory/orders'],
+    ['post', '/api/laboratory/orders/{id}/results'],
     ['post', '/api/auth/login'],
     ['post', '/api/auth/patient-login'],
     ['get', '/api/auth/me'],
@@ -122,6 +130,7 @@ describe('OpenAPI contract and Swagger UI', () => {
       const op = operation(method, path);
       if (
         path === '/api' ||
+        path === '/api/health' ||
         path === '/api/auth/login' ||
         path === '/api/auth/patient-login'
       )

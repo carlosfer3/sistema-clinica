@@ -84,6 +84,17 @@ export class PatientsService {
                 indicaciones: true,
               },
             },
+            ordenes: {
+              orderBy: { id: 'asc' },
+              select: {
+                id: true,
+                estado: true,
+                solicitadaEn: true,
+                indicaciones: true,
+                items: { orderBy: { id: 'asc' }, select: { estudio: { select: { nombre: true, tipo: true } } } },
+                resultado: { select: { texto: true, registradoEn: true } },
+              },
+            },
           },
         },
       },
@@ -120,6 +131,7 @@ export class PatientsService {
             telefono: dto.telefono,
             correo: dto.correo,
             direccion: dto.direccion,
+            convenioId: dto.convenioId,
           },
           select: demographics,
         });
@@ -134,6 +146,11 @@ export class PatientsService {
         return patient;
       });
     } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      )
+        throw new BadRequestException('Unknown agreement');
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
@@ -162,6 +179,13 @@ export class PatientsService {
       }
       throw error;
     }
+  }
+
+  agreements() {
+    return this.prisma.convenio.findMany({
+      select: { id: true, nombre: true, tipo: true, coberturaPct: true },
+      orderBy: { id: 'asc' },
+    });
   }
 
   async search(dto: SearchPatientsDto, actorId: number, ip?: string) {

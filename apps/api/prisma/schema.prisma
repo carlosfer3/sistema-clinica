@@ -51,7 +51,7 @@ enum EstadoConsulta {
 // -------------------------------------------------------------
 
 model Usuario {
-  codigo       String     @unique @default(dbgenerated()) @db.VarChar(4)
+  codigo       String     @unique @default(dbgenerated()) @db.VarChar(7)
   id           Int        @id @default(autoincrement())
   rol          RolUsuario
   username     String     @unique @db.VarChar(50)
@@ -70,6 +70,8 @@ model Usuario {
   evaluacionesPrevias EvaluacionPrevia[]
   cobrosCreados Cobro[] @relation("CobroCreadoPor")
   cobrosPagados Cobro[] @relation("CobroPagadoPor")
+  ordenesSolicitadas OrdenEstudio[] @relation("OrdenSolicitadaPor")
+  resultadosRegistrados Resultado[] @relation("ResultadoRegistradoPor")
 
   @@map("usuario")
 }
@@ -85,7 +87,7 @@ model LecturaNotificacion {
 }
 
 model Paciente {
-  codigo          String   @unique @default(dbgenerated()) @db.VarChar(4)
+  codigo          String   @unique @default(dbgenerated()) @db.VarChar(7)
   id              Int      @id @default(autoincrement())
   usuarioId       Int?     @unique @map("usuario_id")
   nombres         String   @db.VarChar(100)
@@ -97,8 +99,10 @@ model Paciente {
   telefono        String   @db.VarChar(20)
   correo          String   @db.VarChar(120)
   direccion       String?  @db.VarChar(200)
+  convenioId      Int      @default(1) @map("convenio_id") @db.SmallInt
 
   usuario      Usuario?      @relation(fields: [usuarioId], references: [id])
+  convenio     Convenio      @relation(fields: [convenioId], references: [id])
   citas        Cita[]
   consultas    Consulta[]
   antecedentes Antecedente[]
@@ -137,13 +141,14 @@ model Especialidad {
   id          Int      @id @default(autoincrement()) @db.SmallInt
   nombre      String   @unique @db.VarChar(100)
   descripcion String?  @db.VarChar(255)
+  tarifaCentimos Int   @default(12000) @map("tarifa_centimos")
   medicos     Medico[]
 
   @@map("especialidad")
 }
 
 model Medico {
-  codigo         String @unique @default(dbgenerated()) @db.VarChar(4)
+  codigo         String @unique @default(dbgenerated()) @db.VarChar(7)
   id             Int    @id @default(autoincrement())
   usuarioId      Int    @unique @map("usuario_id")
   especialidadId Int    @map("especialidad_id") @db.SmallInt
@@ -207,6 +212,7 @@ model Cita {
   medico   Medico    @relation(fields: [medicoId], references: [id])
   creador  Usuario   @relation("CitaCreadaPor", fields: [creadoPor], references: [id])
   consulta Consulta?
+  cobro Cobro?
   evaluacionPrevia EvaluacionPrevia?
 
   @@index([medicoId, fechaHoraInicio])
@@ -265,6 +271,7 @@ model Consulta {
   usuarioAnulador Usuario? @relation("ConsultaAnuladaPor", fields: [anuladoPor], references: [id])
   diagnosticos ConsultaDiagnostico[]
   recetaItems RecetaItem[]
+  ordenes OrdenEstudio[]
 
   @@index([pacienteId, fechaHora])
   @@map("consulta")
@@ -353,9 +360,70 @@ model Cobro {
   pagadoPor Int? @map("pagado_por")
   metodoPago String? @map("metodo_pago") @db.VarChar(20)
   referencia String? @db.VarChar(100)
+  citaId Int? @unique @map("cita_id")
+  convenioId Int? @map("convenio_id") @db.SmallInt
+  precioCentimos Int? @map("precio_centimos")
   paciente Paciente @relation(fields: [pacienteId], references: [id])
+  cita Cita? @relation(fields: [citaId], references: [id])
+  convenio Convenio? @relation(fields: [convenioId], references: [id])
   creador Usuario @relation("CobroCreadoPor", fields: [creadoPor], references: [id])
   cajero Usuario? @relation("CobroPagadoPor", fields: [pagadoPor], references: [id])
   @@index([pacienteId, creadoEn])
   @@map("cobro")
+}
+
+model Convenio {
+  id           Int        @id @db.SmallInt
+  nombre       String     @unique @db.VarChar(60)
+  tipo         String     @db.VarChar(12)
+  coberturaPct Int        @map("cobertura_pct") @db.SmallInt
+  pacientes    Paciente[]
+  cobros       Cobro[]
+
+  @@map("convenio")
+}
+
+model Estudio {
+  id Int @id @default(autoincrement())
+  nombre String @unique @db.VarChar(150)
+  tipo String @db.VarChar(15)
+  items OrdenItem[]
+  @@map("estudio")
+}
+
+model OrdenEstudio {
+  id Int @id @default(autoincrement())
+  consultaId Int @map("consulta_id")
+  solicitadaPor Int @map("solicitada_por")
+  solicitadaEn DateTime @default(now()) @map("solicitada_en") @db.Timestamptz
+  estado String @default("pendiente") @db.VarChar(15)
+  indicaciones String? @db.VarChar(500)
+  consulta Consulta @relation(fields: [consultaId], references: [id], onDelete: Restrict)
+  solicitante Usuario @relation("OrdenSolicitadaPor", fields: [solicitadaPor], references: [id], onDelete: Restrict)
+  items OrdenItem[]
+  resultado Resultado?
+  @@index([consultaId])
+  @@index([estado, solicitadaEn])
+  @@map("orden_estudio")
+}
+
+model OrdenItem {
+  id Int @id @default(autoincrement())
+  ordenId Int @map("orden_id")
+  estudioId Int @map("estudio_id")
+  orden OrdenEstudio @relation(fields: [ordenId], references: [id], onDelete: Restrict)
+  estudio Estudio @relation(fields: [estudioId], references: [id], onDelete: Restrict)
+  @@unique([ordenId, estudioId])
+  @@map("orden_item")
+}
+
+model Resultado {
+  id Int @id @default(autoincrement())
+  ordenId Int @unique @map("orden_id")
+  texto String @db.Text
+  registradoPor Int @map("registrado_por")
+  registradoEn DateTime @default(now()) @map("registrado_en") @db.Timestamptz
+  orden OrdenEstudio @relation(fields: [ordenId], references: [id], onDelete: Restrict)
+  registrador Usuario @relation("ResultadoRegistradoPor", fields: [registradoPor], references: [id], onDelete: Restrict)
+  @@map("resultado")
 }

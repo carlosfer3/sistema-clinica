@@ -24,6 +24,7 @@ type Consultation = {
     duracion: string
     indicaciones: string | null
   }[]
+  ordenes?: { id: number; items: { estudio: { nombre: string } }[]; resultado: { texto: string; registradoEn: string } | null }[]
 }
 type History = { consultas: Consultation[]; pagina: number; hayMas: boolean }
 type Context = {
@@ -363,6 +364,13 @@ export function PatientHistoryTimeline({
                           ) : (
                             <p>Sin receta registrada.</p>
                           )}
+                          {Boolean(consultation.ordenes?.length) && <h4>Resultados de estudios</h4>}
+                          {consultation.ordenes?.map((order) => (
+                            <div className="ph-medication" key={order.id}>
+                              <strong>{order.items.map((item) => item.estudio.nombre).join(', ')}</strong>
+                              <p>{order.resultado?.texto}</p>
+                            </div>
+                          ))}
                         </details>
                       </>
                     )}

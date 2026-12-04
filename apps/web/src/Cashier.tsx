@@ -7,16 +7,28 @@ const money = (cents: number) =>
     cents / 100,
   )
 
+type Due = {
+  id: number
+  inicio: string
+  especialidad: string
+  medico: { nombres: string; apellidos: string }
+  precioCentimos: number
+  copagoCentimos: number
+}
 type Patient = {
   id: number
   nombres: string
   apellidos: string
   numeroDocumento: string
+  convenio?: { id: number; nombre: string; tipo: string; coberturaPct: number }
+  citasPorCobrar?: Due[]
 }
 type Charge = {
   id: number
   concepto: string
   montoCentimos: number
+  precioCentimos?: number
+  convenio?: { nombre: string } | null
   estado: string
   paciente: Patient
 }
@@ -109,6 +121,15 @@ export function Cashier({
       refresh()
     })
   }
+  function generate(citaId: number) {
+    void run(async () => {
+      await api('/billing/charges', { token: session.token, body: { citaId } })
+      const rows = await api<Patient[]>(`/billing/patients?q=${patient?.numeroDocumento}`, { token: session.token })
+      setPatient(rows[0] ?? null)
+      refresh()
+      setNotice('Cobro pendiente generado. El paciente puede verlo en su portal.')
+    })
+  }
   function create(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!patient || !/^\d+(?:\.\d{1,2})?$/.test(amount)) return
@@ -174,11 +195,41 @@ export function Cashier({
         </button>
       </form>
       {patient && (
-        <form className="card" onSubmit={create}>
+        <section className="card" aria-label="Citas por cobrar">
           <h2>
             {patient.nombres} {patient.apellidos}
           </h2>
           <p>DNI: {patient.numeroDocumento}</p>
+          {patient.convenio && (
+            <p>
+              Convenio: {patient.convenio.nombre} ({patient.convenio.tipo}) ·
+              Cobertura {patient.convenio.coberturaPct}%
+            </p>
+          )}
+          <h3>Citas atendidas por cobrar</h3>
+          {!patient.citasPorCobrar?.length && <p>No hay citas por cobrar.</p>}
+          {patient.citasPorCobrar?.map((c) => (
+            <div key={c.id}>
+              <p>
+                {new Date(c.inicio).toLocaleString('es-PE', { timeZone: 'America/Lima' })} · {c.especialidad} · Dr(a). {c.medico.nombres} {c.medico.apellidos}
+              </p>
+              <p>
+                Tarifa {money(c.precioCentimos)} · Cobertura {patient.convenio?.coberturaPct ?? 0}% · Copago {money(c.copagoCentimos)}
+              </p>
+              {c.copagoCentimos === 0 ? (
+                <p>Cubierto al 100% por el convenio; sin cobro al paciente</p>
+              ) : (
+                <button className="primary" disabled={busy} onClick={() => generate(c.id)}>
+                  Generar cobro (copago)
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      {patient && (
+        <form className="card" onSubmit={create}>
+          <h2>Otro cobro (manual)</h2>
           <label htmlFor="cash-concept">Concepto del cobro</label>
           <input
             id="cash-concept"
@@ -236,6 +287,8 @@ export function Cashier({
                 {charge.paciente.numeroDocumento}
               </p>
               <p>
+                {charge.convenio && `${charge.convenio.nombre} · `}
+                {charge.precioCentimos != null && `Precio ${money(charge.precioCentimos)} · `}
                 {money(charge.montoCentimos)} ·{' '}
                 {charge.estado === 'pagado' ? 'Pagado' : 'Pendiente'}
               </p>
