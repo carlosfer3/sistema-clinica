@@ -59,8 +59,22 @@ describe('GET /api/health (e2e)', () => {
     await request(app.getHttpServer())
       .get('/api/health')
       .expect(200)
-      .expect({ status: 'ok', db: 'ok' });
+      .expect({ status: 'ok', db: 'ok', version: '0.2.0' });
     await app.close();
+  });
+
+  it('reports the deployed version from APP_VERSION', async () => {
+    process.env.APP_VERSION = '0.3.0-demo';
+    try {
+      const app = await appWith({ $queryRaw: async () => [{ '?column?': 1 }] });
+      await request(app.getHttpServer())
+        .get('/api/health')
+        .expect(200)
+        .expect({ status: 'ok', db: 'ok', version: '0.3.0-demo' });
+      await app.close();
+    } finally {
+      delete process.env.APP_VERSION;
+    }
   });
 
   it('returns 503 when the database fails', async () => {
