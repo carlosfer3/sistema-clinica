@@ -26,6 +26,8 @@ Antes de confirmar se muestra el paciente, médico, consultorio y horario. Una r
 
 El registro de pacientes está disponible en **Reservar cita → Registrar nuevo paciente**. En **Citas del día** se puede reprogramar con motivo obligatorio y disponibilidad del mismo médico, cancelar y registrar llegada mediante modales. La administración de horarios sigue pendiente. Si no hay médicos con horarios, cargar los datos ficticios siguiendo el README de la raíz; no se crean automáticamente desde la web.
 
+La disponibilidad de **Reservar cita** se actualiza cada 15 segundos mientras la pantalla está visible, al recuperar el foco y al cambiar de paciente con turnos cargados. Si un turno seleccionado deja de estar disponible, se elimina la selección; si falla la consulta, se descarta la lista anterior. La actualización se suspende durante la reserva. Las citas con llegada o triaje completado conservan ocupado su intervalo para el mismo médico.
+
 ## Registro de pacientes desde admisión
 
 El formulario solicita tipo y número de documento, nombres, apellidos, fecha de nacimiento, sexo, teléfono y correo obligatorios; dirección opcional. DNI requiere ocho dígitos y conserva ceros iniciales; CE y pasaporte aceptan hasta quince letras o números. No admite nacimiento futuro. Solo se envían datos demográficos y de contacto a `POST /patients`, sin antecedentes, alergias ni cuenta de portal. La API conserva sus validaciones, permisos de admisión y auditoría transaccional existentes.

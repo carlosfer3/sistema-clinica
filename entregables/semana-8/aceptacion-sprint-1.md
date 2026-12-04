@@ -54,7 +54,7 @@ Usar datos ficticios y una base de demostración. Registrar evidencia de cada pa
 
 ## Pendientes para declarar el sprint terminado
 
-- [ ] Ejecutar Docker: imágenes, migraciones, carga del catálogo, web/proxy y pruebas dentro de contenedores.
+- [x] Ejecutar Docker: imágenes, migraciones, carga del catálogo, web/proxy y pruebas dentro de contenedores (03/12/2026, ver [Docker y CI](../../docs/DOCKER-CI.md#estado-de-verificación)).
 - [ ] Registrar una demostración integrada del navegador contra API/PostgreSQL reales y el buzón Mailpit.
 - [ ] Subir los cambios y obtener GitHub Actions aprobado en el commit de entrega.
 - [ ] Revisión por al menos otro integrante mediante PR; corregir observaciones y fusionar según el acuerdo del equipo.

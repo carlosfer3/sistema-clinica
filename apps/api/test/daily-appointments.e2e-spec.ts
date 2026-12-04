@@ -157,7 +157,7 @@ describe('Admission daily appointments (HTTP, mocked database)', () => {
         },
         skip: 0,
         take: 51,
-        orderBy: [{ fechaHoraInicio: 'asc' }, { id: 'asc' }],
+        orderBy: [{ fechaHoraInicio: 'desc' }, { id: 'desc' }],
       }),
     );
     expect(

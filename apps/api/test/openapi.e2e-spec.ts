@@ -46,6 +46,7 @@ describe('OpenAPI contract and Swagger UI', () => {
     ['get', '/api/portal/availability'],
     ['post', '/api/portal/appointments'],
     ['post', '/api/portal/appointments/{id}/reschedule'],
+    ['post', '/api/portal/notifications/read'],
     ['post', '/api/portal/appointments/{id}/cancel'],
     ['get', '/api/consultations/diagnoses'],
     ['post', '/api/consultations'],
@@ -73,6 +74,7 @@ describe('OpenAPI contract and Swagger UI', () => {
     ['post', '/api/agenda/appointments/{id}/cancel'],
     ['get', '/api/agenda/nursing-queue'],
     ['get', '/api/agenda/medical-queue'],
+    ['get', '/api/agenda/medical-calendar'],
     ['post', '/api/agenda/appointments/{id}/vital-signs'],
     ['get', '/api/agenda/appointments/{id}/vital-signs'],
   ];
@@ -103,7 +105,8 @@ describe('OpenAPI contract and Swagger UI', () => {
           !path.endsWith('/annul') &&
           !path.endsWith('/confirm') &&
           !path.endsWith('/reject') &&
-          !path.endsWith('/settle')
+          !path.endsWith('/settle') &&
+          !path.endsWith('/notifications/read')
             ? '201'
             : '200'
         ];

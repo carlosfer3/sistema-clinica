@@ -1,8 +1,17 @@
 import { ApiPropertyOptional, PickType } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MinLength, MaxLength, IsInt, Min, Max, IsDateString, Matches, IsBoolean } from 'class-validator';
+import { IsArray, ArrayMinSize, ArrayMaxSize, ArrayUnique, IsIn, IsOptional, IsString, MinLength, MaxLength, IsInt, Min, Max, IsDateString, Matches, IsBoolean } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { NursingQueueDto } from '../agenda/nursing-queue.dto.js';
 import { CreateAppointmentDto } from '../agenda/create-appointment.dto.js';
+
+export class ReadNotificationsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @Matches(/^(aviso|auditoria)-[1-9]\d{0,9}$/, { each: true })
+  ids!: string[];
+}
 
 export class PortalAppointmentsDto extends NursingQueueDto {
   @IsIn(['upcoming', 'past', 'cancelled', 'all'])

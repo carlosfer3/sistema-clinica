@@ -21,7 +21,7 @@ import {
   CancelAppointmentDto,
   PortalRescheduleAppointmentDto,
 } from '../agenda/change-appointment.dto.js';
-import { PortalAppointmentsDto, PortalBookingDto, PortalHistoryDto } from './portal.dto.js';
+import { ReadNotificationsDto, PortalAppointmentsDto, PortalBookingDto, PortalHistoryDto } from './portal.dto.js';
 import { PortalService } from './portal.service.js';
 
 @ApiTags('Portal del paciente')
@@ -96,6 +96,16 @@ export class PortalController {
   })
   notifications(@Query() query: NursingQueueDto, @Req() req: AuthRequest, @Ip() ip: string) {
     return this.portal.notifications(query, req.user!.id, ip);
+  }
+
+  @Post('notifications/read')
+  @HttpCode(200)
+  @ApiContract('Marcar mis notificaciones como leídas', 'Ok', {
+    description: 'Solo identificadores de avisos propios; los ajenos o inexistentes se ignoran. Idempotente.',
+    errors: { 400: 'Lista de identificadores inválida.', 404: 'Cuenta sin paciente vinculado.' },
+  })
+  readNotifications(@Body() body: ReadNotificationsDto, @Req() req: AuthRequest, @Ip() ip: string) {
+    return this.portal.readNotifications(body.ids, req.user!.id, ip);
   }
 
   @Get('catalog')

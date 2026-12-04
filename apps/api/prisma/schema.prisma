@@ -62,6 +62,7 @@ model Usuario {
   creadoEn     DateTime   @default(now()) @map("creado_en") @db.Timestamptz
 
   paciente          Paciente?
+  lecturasNotificaciones LecturaNotificacion[]
   medico            Medico?
   citasCreadas      Cita[]              @relation("CitaCreadaPor")
   consultasAnuladas Consulta[]          @relation("ConsultaAnuladaPor")
@@ -71,6 +72,16 @@ model Usuario {
   cobrosPagados Cobro[] @relation("CobroPagadoPor")
 
   @@map("usuario")
+}
+
+model LecturaNotificacion {
+  usuarioId Int @map("usuario_id")
+  notificacionId String @map("notificacion_id") @db.VarChar(64)
+  leidaEn DateTime @default(now()) @map("leida_en") @db.Timestamptz
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@id([usuarioId, notificacionId])
+  @@map("lectura_notificacion")
 }
 
 model Paciente {

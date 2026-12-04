@@ -11,6 +11,7 @@ type Notice = {
   especialidad: string
   pendienteConfirmacion: boolean
   creadoEn: string
+  leida?: boolean
 }
 type Listing = { notificaciones: Notice[]; hayMas: boolean }
 const date = (value: string) =>
@@ -26,17 +27,33 @@ export function PatientNotifications({
   onAppointments,
   limit = 6,
   compact = false,
+  onRead,
 }: {
   session: Session
   onExpired: () => void
   onAppointments: () => void
   limit?: number
   compact?: boolean
+  onRead?: () => void
 }) {
   const [listing, setListing] = useState<Listing | null>(null)
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    if (compact || !listing) return
+    const ids = listing.notificaciones.filter(notice => notice.leida === false).map(notice => notice.id)
+    if (!ids.length) return
+    let active = true
+    api('/portal/notifications/read', { token: session.token, body: { ids } })
+      .then(() => { if (active) onRead?.() })
+      .catch(cause => {
+        if (!active) return
+        if (cause instanceof ApiError && cause.status === 401) onExpired()
+        else setError('No pudimos marcar los avisos como vistos. Reintenta para actualizar la campanita.')
+      })
+    return () => { active = false }
+  }, [listing, compact, session.token, onRead, onExpired])
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === 'visible') setRevision((v) => v + 1)

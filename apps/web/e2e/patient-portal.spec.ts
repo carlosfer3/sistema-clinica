@@ -404,6 +404,37 @@ test('hides cancelled consultation details and retries clinical context independ
 })
 
 
+test('keeps the bell count until notifications are viewed and refreshes new notices', async ({ page }) => {
+  await setup(page)
+  let read = false
+  let available = false
+  let readRequests = 0
+  await page.route('**/api/portal/notifications?*', route => route.fulfill({ json: {
+    noLeidas: available && !read ? 1 : 0, pagina: 1, hayMas: false,
+    notificaciones: available ? [{ id: 'aviso-55', tipo: 'confirmacion', citaId: 12, inicio: first.inicio, inicioAnterior: null, especialidad: 'Medicina general', pendienteConfirmacion: false, creadoEn: '2026-11-12T15:00:00Z', leida: read }] : [],
+  } }))
+  await page.route('**/api/portal/notifications/read', async route => {
+    expect(route.request().postDataJSON()).toEqual({ ids: ['aviso-55'] })
+    readRequests++
+    read = true
+    await route.fulfill({ json: { ok: true } })
+  })
+  await login(page)
+  const bell = page.getByRole('button', { name: 'Notificaciones', exact: true })
+  await expect(bell.getByRole('status')).toHaveCount(0)
+  available = true
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(bell.getByRole('status')).toHaveText('1')
+  expect(readRequests).toBe(0)
+  await page.reload()
+  await login(page)
+  await expect(bell.getByRole('status')).toHaveText('1')
+  await bell.click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Cita confirmada por admisión', exact: true })).toBeVisible()
+  await expect(bell.getByRole('status')).toHaveCount(0)
+  expect(readRequests).toBe(1)
+})
+
 test('shows the confirmation notification and updates appointment progress on focus', async ({ page }) => {
   await setup(page)
   let stage = 0

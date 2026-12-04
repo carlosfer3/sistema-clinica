@@ -1,0 +1,28 @@
+.medical-calendar { --fc-border-color: #dce8f0; --fc-button-bg-color: #12456b; --fc-button-border-color: #12456b; --fc-button-hover-bg-color: #1c5a83; --fc-button-hover-border-color: #1c5a83; --fc-button-active-bg-color: #092f4c; --fc-button-active-border-color: #092f4c; --fc-today-bg-color: #edf7fc; }
+.medical-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.medical-calendar-heading h2 { margin: 0 0 8px; font-size: 1.5rem; }
+.medical-calendar-heading p { margin: 6px 0; font-size: .85rem; }
+.medical-calendar-heading .eyebrow { font-size: .65rem; color: #5a778b; letter-spacing: .08em; }
+.medical-calendar-controls { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.medical-calendar-controls label { display: grid; gap: 8px; font-size: .8rem; }
+.medical-calendar-controls input { margin: 0; }
+.medical-calendar-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: .75rem; color: #45647b; }
+.medical-calendar-legend span { display: flex; align-items: center; gap: 7px; }
+.medical-calendar-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.medical-calendar > [role="status"] { margin: 18px 0; font-size: .8rem; color: #5a778b; }
+.medical-calendar .fc { font-size: .8rem; }
+.medical-calendar .fc .fc-toolbar-title { font-family: inherit; font-size: 1.25rem; color: #12456b; }
+.medical-calendar .fc .fc-button { padding: 8px 11px; font-size: .8rem; text-transform: capitalize; box-shadow: none; }
+.medical-calendar .fc .fc-col-header-cell { padding: 10px 0; background: #f5faff; }
+.medical-calendar .fc .fc-daygrid-day-number { padding: 8px; }
+.medical-calendar .fc .fc-event { cursor: pointer; }
+.medical-calendar .fc .fc-daygrid-event { padding: 3px; border-radius: 4px; }
+.medical-calendar .fc a { color: inherit; }
+.medical-calendar-dialog { width: min(580px, calc(100% - 32px)); max-height: 85vh; overflow: auto; padding: 28px; border: 1px solid #dce8f0; border-radius: 16px; color: #12456b; }
+.medical-calendar-dialog::backdrop { background: #102d4866; }
+.medical-calendar-dialog h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.medical-calendar-dialog p, .medical-calendar-dialog dl { font-size: .85rem; }
+.medical-calendar-dialog dt { color: #5a778b; margin-top: 18px; font-size: .75rem; }
+.medical-calendar-dialog dd { margin: 6px 0 0; line-height: 1.5; }
+@media (max-width: 900px) { .medical-calendar .fc .fc-toolbar { flex-wrap: wrap; gap: 14px; } .medical-calendar .fc .fc-toolbar-chunk:nth-child(2) { order: -1; width: 100%; } }
+@media (max-width: 600px) { .medical-calendar { padding: 16px; } .medical-calendar-heading { align-items: start; flex-direction: column; } .medical-calendar .fc .fc-button { padding: 7px 8px; font-size: .72rem; } .medical-calendar .fc .fc-toolbar-title { font-size: 1.1rem; } .medical-calendar-dialog { padding: 20px; } }

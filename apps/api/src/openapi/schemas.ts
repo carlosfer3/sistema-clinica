@@ -153,9 +153,17 @@ export const responseSchemas: Record<string, SchemaObject> = {
       autor: object(names),
     })),
   }),
+  MedicalCalendar: object({
+    desde: text, hasta: text, zonaHoraria: text,
+    citas: array(object({ id: integer, inicio: instant, fin: instant, estado: text, modalidad: text,
+      llegadaEn: nullable(instant), preparacionCompletadaEn: nullable(instant),
+      paciente: object({ id: integer, ...names, tipoDocumento: text, numeroDocumento: text }), especialidad: text,
+    })),
+  }),
+  Ok: object({ ok: { type: 'boolean' } }),
   PortalNotifications: object({
-    notificaciones: array(object({ id: text, tipo: text, citaId: integer, inicio: nullable(instant), inicioAnterior: nullable(instant), especialidad: text, pendienteConfirmacion: { type: 'boolean' }, creadoEn: instant })),
-    pagina: integer, hayMas: { type: 'boolean' },
+    notificaciones: array(object({ id: text, tipo: text, citaId: integer, inicio: nullable(instant), inicioAnterior: nullable(instant), especialidad: text, pendienteConfirmacion: { type: 'boolean' }, creadoEn: instant, leida: { type: 'boolean' } })),
+    noLeidas: integer, pagina: integer, hayMas: { type: 'boolean' },
   }),
   Error: object(
     {

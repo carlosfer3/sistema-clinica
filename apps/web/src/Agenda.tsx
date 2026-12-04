@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import { api, ApiError } from "./api";
 import type { Session } from "./api";
@@ -155,13 +155,15 @@ export function Agenda({
     }
   }
 
-  async function loadAvailability(preserveNotice = false) {
+  const loadAvailability = useCallback(async (preserveNotice = false, background = false) => {
     const version = ++availabilityVersion.current;
-    setLoading(true);
+    if (!background) setLoading(true);
     setAvailabilityError("");
-    setSlots(null);
-    setSlot(null);
-    if (!preserveNotice) setNotice(null);
+    if (!background) {
+      setSlots(null);
+      setSlot(null);
+    }
+    if (!preserveNotice && !background) setNotice(null);
     try {
       const params = new URLSearchParams({
         fecha: date,
@@ -171,20 +173,46 @@ export function Agenda({
       const data = await api<Availability>(`/agenda/availability?${params}`, {
         token: session.token,
       });
-      if (mounted.current && version === availabilityVersion.current)
+      if (mounted.current && version === availabilityVersion.current && !(background && bookingLock.current)) {
         setSlots(data.turnos);
+        if (background) {
+          setSlot(previous => previous ? data.turnos.find(candidate =>
+            candidate.medicoId === previous.medicoId &&
+            candidate.inicio === previous.inicio && candidate.fin === previous.fin
+          ) ?? null : null);
+        }
+      }
     } catch (cause) {
       if (!mounted.current || version !== availabilityVersion.current) return;
+      setSlots(null);
+      setSlot(null);
       if (cause instanceof ApiError && cause.status === 401) onExpired();
       else
         setAvailabilityError(
           "No se pudo consultar la disponibilidad. Comprueba los filtros y vuelve a intentar.",
         );
     } finally {
-      if (mounted.current && version === availabilityVersion.current)
+      if (!background && mounted.current && version === availabilityVersion.current)
         setLoading(false);
     }
-  }
+  }, [date, specialtyId, doctorId, session.token, onExpired]);
+
+  const hasAvailability = slots !== null;
+  useEffect(() => {
+    if (!hasAvailability || booking) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && !bookingLock.current) void loadAvailability(true, true);
+    };
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [hasAvailability, booking, patient?.id, loadAvailability]);
 
   async function reserve(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
