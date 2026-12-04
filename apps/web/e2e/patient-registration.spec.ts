@@ -5,6 +5,7 @@ const patient = { id: 23, tipoDocumento: 'DNI', numeroDocumento: '00123456', nom
 async function setup(page: Page, role = 'admision') {
   await page.route('**/api/auth/login', r => r.fulfill({ json: { accessToken: 'patient-token' } }))
   await page.route('**/api/auth/me', r => r.fulfill({ json: { id: 1, rol: role } }))
+  await page.route('**/api/patients/agreements', r => r.fulfill({ json: [{ id: 1, nombre: 'Particular', tipo: 'particular', coberturaPct: 0 }, { id: 2, nombre: 'EPS Demo', tipo: 'eps', coberturaPct: 80 }] }))
   await page.route('**/api/agenda/catalog', r => r.fulfill({ json: { especialidades: [{ id: 1, nombre: 'General', medicos: [{ id: 2, nombres: 'Médico', apellidos: 'Demo' }] }] } }))
   await page.route('**/api/agenda/nursing-queue?*', r => r.fulfill({ json: { fecha: '2026-11-11', pacientes: [], hayMas: false } }))
   await page.route('**/api/agenda/medical-queue?*', r => r.fulfill({ json: { fecha: '2026-11-11', pacientes: [], hayMas: false } }))
@@ -175,4 +176,15 @@ test('does not select an existing patient whose document differs from the reques
   await page.getByRole('button', { name: 'Consultar paciente existente' }).click()
   await expect(page.getByRole('alert')).toContainText('El documento no coincide')
   await expect(page.getByRole('button', { name: 'Seleccionar paciente existente' })).toHaveCount(0)
+})
+
+test('sends the selected convenioId when registering', async ({ page }) => {
+  await setup(page); await fill(page)
+  await page.getByLabel('Convenio (opcional)').selectOption('2')
+  await page.route('**/api/patients', r => {
+    expect(r.request().postDataJSON()).toMatchObject({ convenioId: 2 })
+    return r.fulfill({ status: 201, json: patient })
+  })
+  await page.getByRole('button', { name: 'Guardar paciente', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('registrado y seleccionado')
 })

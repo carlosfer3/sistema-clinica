@@ -4,7 +4,10 @@ import {
   IsDateString,
   IsEmail,
   IsIn,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsString,
   Matches,
   MaxLength,
@@ -80,6 +83,16 @@ export class CreatePatientDto {
   @MaxLength(200)
   @ApiPropertyOptional({ type: String, maxLength: 200 })
   direccion?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(32767)
+  @ApiPropertyOptional({
+    type: Number,
+    description: 'Convenio del paciente (GET /patients/agreements). Por defecto, Particular.',
+  })
+  convenioId?: number;
 }
 
 export class SearchPatientsDto {

@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import {
@@ -22,6 +23,30 @@ const fields = {
   pagadoEn: true,
   metodoPago: true,
   referencia: true,
+  citaId: true,
+  precioCentimos: true,
+  convenio: { select: { id: true, nombre: true, tipo: true } },
+} as const;
+const agreement = {
+  select: { id: true, nombre: true, tipo: true, coberturaPct: true },
+} as const;
+// Copago: lo que el convenio no cubre. La parte cubierta se redondea hacia abajo.
+export const copayment = (price: number, coveragePct: number) =>
+  price - Math.floor((price * coveragePct) / 100);
+const billableAppointments = {
+  where: { estado: 'atendida', cobro: null },
+  select: {
+    id: true,
+    fechaHoraInicio: true,
+    medico: {
+      select: {
+        usuario: { select: { nombres: true, apellidos: true } },
+        especialidad: { select: { nombre: true, tarifaCentimos: true } },
+      },
+    },
+  },
+  orderBy: { fechaHoraInicio: 'desc' },
+  take: 20,
 } as const;
 @Injectable()
 export class BillingService {
@@ -37,31 +62,48 @@ export class BillingService {
       'billing/patients',
       ip,
     );
-    return this.prisma.paciente.findMany({
+    const rows = await this.prisma.paciente.findMany({
       where: { tipoDocumento: 'DNI', numeroDocumento: dni },
       select: {
         id: true,
         nombres: true,
         apellidos: true,
         numeroDocumento: true,
+        convenio: agreement,
+        citas: billableAppointments,
       },
       take: 1,
     });
+    return rows.map(({ citas, ...patient }) => ({
+      ...patient,
+      citasPorCobrar: citas.map((cita) => ({
+        id: cita.id,
+        inicio: cita.fechaHoraInicio,
+        especialidad: cita.medico.especialidad.nombre,
+        medico: cita.medico.usuario,
+        precioCentimos: cita.medico.especialidad.tarifaCentimos,
+        copagoCentimos: copayment(
+          cita.medico.especialidad.tarifaCentimos,
+          patient.convenio.coberturaPct,
+        ),
+      })),
+    }));
   }
   async create(dto: CreateChargeDto, actor: number, ip?: string) {
+    if (dto.citaId !== undefined) return this.createForAppointment(dto.citaId, actor, ip);
     return this.prisma.$transaction(async (tx) => {
       if (
         !(await tx.paciente.findUnique({
-          where: { id: dto.pacienteId },
+          where: { id: dto.pacienteId! },
           select: { id: true },
         }))
       )
         throw new NotFoundException('Patient not found');
       const charge = await tx.cobro.create({
         data: {
-          pacienteId: dto.pacienteId,
-          concepto: dto.concepto,
-          montoCentimos: dto.montoCentimos,
+          pacienteId: dto.pacienteId!,
+          concepto: dto.concepto!,
+          montoCentimos: dto.montoCentimos!,
           creadoPor: actor,
         },
         select: fields,
@@ -76,6 +118,63 @@ export class BillingService {
       });
       return charge;
     });
+  }
+  private async createForAppointment(citaId: number, actor: number, ip?: string) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const cita = await tx.cita.findUnique({
+          where: { id: citaId },
+          select: {
+            estado: true,
+            cobro: { select: { id: true } },
+            paciente: { select: { id: true, convenio: agreement } },
+            medico: {
+              select: {
+                especialidad: { select: { nombre: true, tarifaCentimos: true } },
+              },
+            },
+          },
+        });
+        if (!cita) throw new NotFoundException('Appointment not found');
+        if (cita.estado !== 'atendida')
+          throw new ConflictException('Appointment is not attended');
+        if (cita.cobro) throw new ConflictException('Appointment already charged');
+        const { convenio } = cita.paciente;
+        const price = cita.medico.especialidad.tarifaCentimos;
+        const amount = copayment(price, convenio.coberturaPct);
+        if (amount === 0)
+          throw new ConflictException('Fully covered by agreement; nothing to charge');
+        const charge = await tx.cobro.create({
+          data: {
+            pacienteId: cita.paciente.id,
+            citaId,
+            convenioId: convenio.id,
+            precioCentimos: price,
+            montoCentimos: amount,
+            concepto: `Consulta de ${cita.medico.especialidad.nombre} (${convenio.nombre})`.slice(0, 160),
+            creadoPor: actor,
+          },
+          select: fields,
+        });
+        await tx.bitacoraAuditoria.create({
+          data: {
+            usuarioId: actor,
+            accion: 'CREATE_CHARGE',
+            recurso: `billing/charges/${charge.id}`,
+            ipOrigen: ip,
+          },
+        });
+        return charge;
+      });
+    } catch (error) {
+      // Doble clic concurrente: la restricción UNIQUE de cobro.cita_id gana.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      )
+        throw new ConflictException('Appointment already charged');
+      throw error;
+    }
   }
   async list(query: ChargesQueryDto, actor: number, ip?: string) {
     await this.audit.record(actor, 'READ_CHARGES', 'billing/charges', ip);
