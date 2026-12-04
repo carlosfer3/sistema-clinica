@@ -169,3 +169,27 @@ export class DiagnosisSearchDto {
   })
   q?: string;
 }
+
+export class CreateLabOrderDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(2147483647, { each: true })
+  @ApiProperty({
+    type: [Number],
+    minItems: 1,
+    maxItems: 20,
+    example: [1, 11],
+    description: 'IDs del catálogo de estudios, sin repetir.',
+  })
+  estudios: number[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  @ApiPropertyOptional({ type: String, maxLength: 500, nullable: true })
+  indicaciones?: string;
+}

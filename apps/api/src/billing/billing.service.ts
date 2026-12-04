@@ -90,7 +90,7 @@ export class BillingService {
     }));
   }
   async create(dto: CreateChargeDto, actor: number, ip?: string) {
-    if (dto.citaId !== undefined) return this.createForAppointment(dto.citaId, actor, ip);
+    if (dto.citaId != null) return this.createForAppointment(dto.citaId, actor, ip);
     return this.prisma.$transaction(async (tx) => {
       if (
         !(await tx.paciente.findUnique({

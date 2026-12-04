@@ -38,7 +38,7 @@ test('shows clinical history, allergies, prior prescriptions and cancelled episo
   await setup(page)
   await page.route('**/api/patients/3/history?*', r => {
     const pageNumber = Number(new URL(r.request().url()).searchParams.get('pagina'))
-    return r.fulfill({ json: { paciente: { ...patient.paciente, antecedentes: [{ id: 1, tipo: 'Personal', descripcion: 'Antecedente ficticio', desde: null }], alergias: [{ id: 1, sustancia: 'Sustancia ficticia', reaccion: 'Reacción ficticia' }] }, pagina: pageNumber, hayMas: pageNumber === 1, consultas: [{ id: pageNumber === 1 ? 42 : 30, fechaHora: '2026-11-01T15:00:00Z', estado: 'anulado', motivoAnulacion: 'Duplicidad ficticia', anuladoEn: null, motivo: 'Consulta anterior ficticia', indicaciones: 'Indicación histórica', medico: { usuario: { nombres: 'Otro', apellidos: 'Médico' }, especialidad: { nombre: 'General' } }, diagnosticos: [{ codigo: 'J00', descripcion: 'Diagnóstico histórico', tipo: 'principal' }], recetaItems: [{ medicamento: 'Medicamento histórico ficticio', dosis: 'Dosis ficticia', via: 'Vía ficticia', frecuencia: 'Frecuencia ficticia', duracion: 'Duración ficticia', indicaciones: null }] }] } })
+    return r.fulfill({ json: { paciente: { ...patient.paciente, antecedentes: [{ id: 1, tipo: 'Personal', descripcion: 'Antecedente ficticio', desde: null }], alergias: [{ id: 1, sustancia: 'Sustancia ficticia', reaccion: 'Reacción ficticia' }] }, pagina: pageNumber, hayMas: pageNumber === 1, consultas: [{ id: pageNumber === 1 ? 42 : 30, fechaHora: '2026-11-01T15:00:00Z', estado: 'anulado', motivoAnulacion: 'Duplicidad ficticia', anuladoEn: null, motivo: 'Consulta anterior ficticia', indicaciones: 'Indicación histórica', medico: { usuario: { nombres: 'Otro', apellidos: 'Médico' }, especialidad: { nombre: 'General' } }, diagnosticos: [{ codigo: 'J00', descripcion: 'Diagnóstico histórico', tipo: 'principal' }], recetaItems: [{ medicamento: 'Medicamento histórico ficticio', dosis: 'Dosis ficticia', via: 'Vía ficticia', frecuencia: 'Frecuencia ficticia', duracion: 'Duración ficticia', indicaciones: null }], ordenes: [{ id: 5, estado: 'completada', solicitadaEn: '2026-11-01T15:10:00Z', indicaciones: null, items: [{ estudio: { nombre: 'Hemograma completo' } }], resultado: { texto: 'Hemoglobina: 14 g/dL', registradoEn: '2026-11-02T15:00:00Z' } }] }] } })
   })
   await page.getByRole('button', { name: 'Atender paciente' }).click()
   await expect(page.getByText('Sustancia ficticia', { exact: true })).toBeVisible()
@@ -46,6 +46,7 @@ test('shows clinical history, allergies, prior prescriptions and cancelled episo
   await expect(page.getByText('Consulta anulada', { exact: true })).toBeVisible()
   await expect(page.getByText('Medicamento histórico ficticio', { exact: true })).toBeVisible()
   await expect(page.getByText('J00 · Diagnóstico histórico · principal')).toBeVisible()
+  await expect(page.getByText(/Resultado .*Hemoglobina: 14 g\/dL/)).toBeVisible()
   await page.getByRole('button', { name: 'Consultas más antiguas' }).click()
   await expect(page.getByRole('article', { name: 'Consulta #30' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Consultas más antiguas' })).toBeDisabled()

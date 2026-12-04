@@ -128,7 +128,7 @@ describe('HU14 agreements and tariffs (isolated PostgreSQL schema)', () => {
     ]);
     await charge(scheduled.id).expect(409);
     const results = await Promise.all([charge(attended.id), charge(attended.id)]);
-    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(results.map((r) => r.status).sort((x, y) => x - y)).toEqual([201, 409]);
     const saved = await db.cobro.findUniqueOrThrow({ where: { citaId: attended.id } });
     expect(saved).toMatchObject({ montoCentimos: 3000, precioCentimos: 15000, convenioId: 2, pacienteId: patient.id });
     expect((await lookup()).citasPorCobrar).toEqual([]);

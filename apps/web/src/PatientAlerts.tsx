@@ -153,7 +153,7 @@ export function PatientAlerts({
         <span className="pp-alert-badge"><AlertIcon name="file" /></span>
         <div>
           <h3>Resultados de exámenes</h3>
-          <p>Aún no hay resultados publicados en este portal.</p>
+          <p>Los resultados de tus estudios completados aparecen en tu historial médico.</p>
         </div>
       </li>
       <li className="pp-alert-item pp-alert-info">
