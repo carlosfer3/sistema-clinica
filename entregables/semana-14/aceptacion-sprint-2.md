@@ -1,6 +1,6 @@
 # Sprint 2: matriz de aceptación y estado de entrega
 
-Revisión técnica del **03/12/2026**. El Sprint 2 compromete **5 historias y 25 puntos** de los módulos M3 a M6. La matriz del Sprint 1 está en [aceptación del Sprint 1](../semana-8/aceptacion-sprint-1.md).
+Revisión técnica del **03/12/2026**, actualizada el **10/12/2026**: el incremento está fusionado en `main` (PR #2 a #6, 04/12/2026) y publicado como **v0.2.0**. El Sprint 2 compromete **5 historias y 25 puntos** de los módulos M3 a M6. La matriz del Sprint 1 está en [aceptación del Sprint 1](../semana-8/aceptacion-sprint-1.md).
 
 ## Matriz funcional
 
@@ -27,14 +27,15 @@ Revisión técnica del **03/12/2026**. El Sprint 2 compromete **5 historias y 25
 
 **Hallazgo corregido:** los códigos de actor (`P001`–`P999`) impedían registrar el paciente número 1 000. La migración `20261203000050_wider_actor_codes` emite códigos de 6 dígitos cuando se agota el formato.
 
-## Resultado de las verificaciones (rama `sprint-2/integracion`)
+## Resultado de las verificaciones (`main`, v0.2.0)
 
 | Comprobación | Resultado |
 | --- | --- |
 | Build y lint de API y web | Correctos |
 | API unitarias | 23 aprobadas |
-| API HTTP | 369 aprobadas (persistencia simulada) |
-| PostgreSQL (esquemas temporales) | 53 aprobadas, en local y dentro del contenedor `migrate` |
+| API HTTP | 370 aprobadas (persistencia simulada) |
+| PostgreSQL (esquemas temporales) | 54 aprobadas en CI; 25 de integridad dentro del contenedor `migrate` |
+| GitHub Actions en `main` | En verde tras la fusión del PR #6 (04/12/2026) |
 | Rendimiento (RNF01) | 1 aprobada; 30 repeticiones con 8 000 pacientes |
 | Navegador (Playwright) | 104 aprobadas (API simulada) |
 | Docker Compose | Stack sano; las migraciones nuevas se aplicaron sobre la base existente; Nginx responde 200 en `/`, `/pacientes/login`, `/api/docs`, `/api/openapi.json` y `/api/health` |
@@ -56,14 +57,14 @@ Ejecutar `db:seed:demo` (ver [Docker y CI](../../docs/DOCKER-CI.md)) crea `demo.
 ## Fuera de alcance (se declara)
 
 - Telemedicina (el campo `modalidad=virtual` existe pero no tiene flujo), pagos en línea, comprobante fiscal SUNAT, firma digital y envío por SMS/WhatsApp.
-- Laboratorio no tiene validación en dos pasos, adjuntos ni catálogo de unidades. Si una consulta se anula, sus órdenes pendientes siguen en la bandeja.
+- Laboratorio no tiene validación en dos pasos, adjuntos ni catálogo de unidades.
 - Admisión no puede cambiar el convenio de un paciente ya registrado.
 - La ocupación no descuenta feriados ni ausencias, porque el sistema no los modela.
 
 ## Pendientes para declarar el sprint terminado
 
-- [ ] Revisión por otro integrante en los PR y fusión a `main`.
-- [ ] GitHub Actions en verde en el commit de entrega.
+- [x] Fusión a `main` (PR #2 a #6, 04/12/2026), sin revisión registrada de otro integrante en GitHub (desviación de la DoD que se declara).
+- [x] GitHub Actions en verde en el commit de entrega (`b7279ad`, v0.2.0).
 - [ ] Ejecutar la prueba de usabilidad RNF04 y registrar sus resultados.
 - [ ] Tomar la disponibilidad real (RNF03) durante el horario de atención.
 - [ ] Aprobación del Product Owner de los criterios de cada historia.

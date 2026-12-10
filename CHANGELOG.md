@@ -28,7 +28,7 @@ Incremento del Sprint 2 (módulos M3 a M6): laboratorio sin papel, convenio y co
 
 ### Pendiente
 
-- Revisión por otro integrante y fusión de los PR del sprint en `main`.
+- Revisión por otro integrante de los PR del sprint (se fusionaron en `main` el 04/12/2026 sin revisión registrada).
 - RNF03: medir el porcentaje real de disponibilidad.
 - RNF04: ejecutar la prueba de usabilidad con 3 participantes.
 - Aprobación del Product Owner de HU12 a HU16.

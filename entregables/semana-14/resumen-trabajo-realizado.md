@@ -1,18 +1,20 @@
 # Resumen del trabajo realizado: cierre de SIGES SR
 
-Fecha: **03/12/2026**. Resume todo lo implementado, verificado y pendiente para cerrar el proyecto antes de la sustentación final (semana 16).
+Fecha: **03/12/2026**, actualizado el **10/12/2026** (entrega final). Resume todo lo implementado, verificado y pendiente para cerrar el proyecto antes de la sustentación final (semana 16).
 
 ## 1. Dónde está el trabajo
 
-Todo está en GitHub, en 3 Pull Requests apilados. **Ninguno está fusionado en `main`**, porque la Definition of Done pide la revisión de otro integrante.
+**Todo está fusionado en `main`** desde el 04/12/2026, con commits de fusión (sin squash). La versión entregada es **v0.2.0**: la etiqueta y el release de GitHub están en el historial de `main`, y el CI de `main` está en verde.
 
-| Orden | PR | Rama | Contenido | CI |
-| :---: | --- | --- | --- | :---: |
-| 1 | #2 | `fase-0/estabilizacion` → `main` | Estabilización y verificación en Docker | ✅ |
-| 2 | #3 | `fase-1/hu14-convenios` → `fase-0/estabilizacion` | HU14: convenio y tarifa en caja, y corrección del límite de 999 pacientes | ✅ |
-| 3 | #4 | `sprint-2/integracion` → `fase-1/hu14-convenios` | HU12, HU13, HU15, RNF y documentación del Entregable 2 | ✅ |
+| PR | Rama | Contenido | Fusionado | CI |
+| --- | --- | --- | :---: | :---: |
+| #2 | `fase-0/estabilizacion` → `main` | Estabilización y verificación en Docker | 04/12 | ✅ |
+| #3 | `fase-1/hu14-convenios` → `fase-0/estabilizacion` | HU14: convenio y tarifa en caja, y corrección del límite de 999 pacientes | 04/12 | ✅ |
+| #4 | `sprint-2/integracion` → `fase-1/hu14-convenios` | HU12, HU13, HU15, RNF y documentación del Entregable 2 | 04/12 | ✅ |
+| #5 | `claude/project-thread-yo9vhf` → `sprint-2/integracion` | Versión en `/api/health`, prueba de humo, CHANGELOG, informe del Sprint 2 y evidencias del despliegue | 04/12 | ✅ |
+| #6 | `sprint-2/integracion` → `main` | Integración final del Sprint 2 en `main` | 04/12 | ✅ |
 
-**Cómo fusionar:** primero el #2 en `main`, después el #3 y al final el #4. Al fusionar cada uno, GitHub cambia la base del siguiente.
+**Desviación de la DoD (se declara):** los PR se fusionaron **sin una revisión registrada** de otro integrante en GitHub.
 
 ## 2. Fase 0: estabilización
 
@@ -70,24 +72,26 @@ Todo está en GitHub, en 3 Pull Requests apilados. **Ninguno está fusionado en 
    - Enviar `citaId: null` a caja ya no provoca un error 500.
 4. **Se revisó y se mantuvo:** "Citas del día" se ordena de la más reciente a la más antigua. Venía del trabajo previo y sus pruebas lo esperan así; cambiarlo si no era intencional.
 
-## 6. Verificación (rama final `sprint-2/integracion`)
+## 6. Verificación (`main`, commit `b7279ad`, v0.2.0)
 
 | Comprobación | Resultado |
 | --- | --- |
 | Build y lint de API y web | Correctos |
-| API unitarias | 23 ✅ |
-| API HTTP | 369 ✅ |
-| PostgreSQL (esquemas temporales, también dentro de Docker) | 54 ✅ |
-| Rendimiento RNF01 | 1 ✅ |
-| Navegador (Playwright, API simulada) | 104 ✅ |
-| GitHub Actions (api, web, containers) | ✅ en los 3 PRs |
+| API unitarias | 23 ✅ (CI y local, 10/12) |
+| API HTTP | 370 ✅ (CI y local, 10/12) |
+| PostgreSQL (esquemas temporales) | 54 ✅ (CI) |
+| Integridad PostgreSQL dentro del contenedor `migrate` | 25 ✅ (CI) |
+| Rendimiento RNF01 | 1 ✅ (03/12, local) |
+| Navegador (Playwright, API simulada) | 104 ✅ (CI) |
+| GitHub Actions en `main` (api, web, containers) | ✅ tras la fusión del PR #6 |
 | Smoke test con cuentas demo en Docker | ✅ gerencia, laboratorio, caja y admisión |
+| Prueba de humo del despliegue (`scripts/humo.mjs`) | ✅ v0.2.0; el plan de retorno también se probó ([evidencias](evidencias/)) |
 
 Una corrida del CI falló por un corte del registro de npm (`EIDLETIMEOUT`), no por el código. Al relanzarla pasó.
 
 ## 7. Pendiente para el equipo
 
-- [ ] **Revisar y fusionar** los PR #2, #3 y #4, en ese orden, con la revisión de otro integrante.
+- [x] **Fusionar** los PR #2 a #6 en `main` (04/12/2026) y publicar el release v0.2.0. Quedó sin revisión registrada de otro integrante (ver sección 1).
 - [ ] **Ejecutar la prueba de usabilidad** (RNF04) con 3 personas y llenar la tabla de resultados del protocolo.
 - [ ] **Medir la disponibilidad real** (RNF03): configurar UptimeRobot o correr `scripts/uptime-check.ps1` durante el horario de atención.
 - [ ] **Ensayar la demo completa en el navegador** contra la API real. Las pruebas de navegador usan una API simulada; el guion está en [aceptacion-sprint-2.md](aceptacion-sprint-2.md#guion-de-demostración-sugerido).
@@ -115,6 +119,7 @@ Detalle completo en [Docker y CI](../../docs/DOCKER-CI.md). Resumen:
 
 ## 10. Documentos relacionados
 
+- [Informe del Sprint 2](../../docs/informe_sprint2.md) y [CHANGELOG](../../CHANGELOG.md)
 - [Matriz de aceptación del Sprint 2](aceptacion-sprint-2.md)
 - [Matriz de aceptación del Sprint 1](../semana-8/aceptacion-sprint-1.md)
 - [Evidencias de RNF](evidencias-rnf.md)
